@@ -6,6 +6,10 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
+    // IPv4 for the same reason the proxy targets below pin it: left to
+    // "localhost" Vite binds ::1 alone, and a tunnel dialling 127.0.0.1
+    // finds nothing listening.
+    host: '127.0.0.1',
     // Vite rejects any request whose Host header it does not recognise, which
     // is every request arriving through a tunnel. Naming the tunnel domains
     // lets the phone in without opening the dev server to arbitrary hosts.
