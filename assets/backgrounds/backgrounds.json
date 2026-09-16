@@ -1,0 +1,92 @@
+[
+  {
+    "id": "school-corridor",
+    "name": "School corridor",
+    "group": "School",
+    "setting": "a school corridor lined with lockers, tall windows letting in bright daylight"
+  },
+  {
+    "id": "classroom",
+    "name": "Classroom",
+    "group": "School",
+    "setting": "a tidy classroom with desks, a green chalkboard and big sunny windows"
+  },
+  {
+    "id": "school-yard",
+    "name": "School yard",
+    "group": "School",
+    "setting": "a school playground with painted court lines, benches and trees along the fence"
+  },
+  {
+    "id": "canteen",
+    "name": "Canteen",
+    "group": "School",
+    "setting": "a bright school canteen with long tables, trays and a serving counter"
+  },
+  {
+    "id": "science-lab",
+    "name": "Science lab",
+    "group": "School",
+    "setting": "a school science lab with workbenches, glassware, stools and wall charts"
+  },
+  {
+    "id": "library",
+    "name": "Library",
+    "group": "School",
+    "setting": "a cosy school library with tall bookshelves, reading tables and warm lamps"
+  },
+  {
+    "id": "living-room",
+    "name": "Living room",
+    "group": "Home",
+    "setting": "a cheerful family living room with a sofa, rug, houseplants and a big window"
+  },
+  {
+    "id": "kitchen",
+    "name": "Kitchen",
+    "group": "Home",
+    "setting": "a warm family kitchen with colourful cabinets, a fridge and morning sunlight"
+  },
+  {
+    "id": "bedroom",
+    "name": "Bedroom",
+    "group": "Home",
+    "setting": "a lived-in teenage bedroom with posters, a desk, fairy lights and a soft bed"
+  },
+  {
+    "id": "garden",
+    "name": "Garden",
+    "group": "Outdoors",
+    "setting": "a leafy back garden with flowers, a wooden fence, grass and afternoon sun"
+  },
+  {
+    "id": "street",
+    "name": "Street",
+    "group": "Outdoors",
+    "setting": "a quiet suburban street with houses, parked bicycles, street trees and blue sky"
+  },
+  {
+    "id": "park",
+    "name": "Park",
+    "group": "Outdoors",
+    "setting": "a green park with a winding path, benches, big trees and distant hills"
+  },
+  {
+    "id": "shop-front",
+    "name": "Corner shop",
+    "group": "Outdoors",
+    "setting": "a colourful corner shop front with awnings, crates of fruit and a striped canopy"
+  },
+  {
+    "id": "bus-stop",
+    "name": "Bus stop",
+    "group": "Outdoors",
+    "setting": "a roadside bus stop with a glass shelter, a timetable sign and trees behind"
+  },
+  {
+    "id": "rooftop-sunset",
+    "name": "Rooftop at sunset",
+    "group": "Outdoors",
+    "setting": "a city rooftop at golden hour with railings, water tanks and an orange sky"
+  }
+]

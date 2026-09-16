@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Rumour Run</title>
+<link rel="icon" href="data:," />
+<style>
+  html, body { margin: 0; background: #12101a; overflow: hidden; font-family: system-ui, sans-serif; }
+  canvas { display: block; }
+
+  /* Dark text now the sky is bright — white on pale blue was unreadable. */
+  #hud {
+    position: fixed; inset: 0; pointer-events: none;
+    color: #16232e; text-shadow: 0 1px 0 rgba(255,255,255,.55);
+  }
+  #score  { position: absolute; top: 20px; left: 24px;  font-size: 30px; font-weight: 700; }
+  #timer  { position: absolute; top: 20px; right: 24px; font-size: 30px; font-weight: 700; }
+  #timer.low { color: #ff6b6b; }
+  #hint   { position: absolute; bottom: 20px; left: 24px; font-size: 14px; opacity: .65; }
+
+  #banner {
+    position: absolute; inset: 0; display: grid; place-content: center; text-align: center;
+    background: rgba(12,20,28,.7); gap: 8px; color: #fff; text-shadow: none;
+  }
+  #banner.hidden { display: none; }
+  #banner h1 { margin: 0; font-size: 44px; }
+  #banner p  { margin: 0; opacity: .8; }
+</style>
+
+<!-- Same shape as render3d/index.html, repointed one directory up so the
+     engine, the addons and the VRM plugin are the *same* module instances the
+     renderer uses. Two copies of three.js in one page silently breaks
+     instanceof checks inside the loaders. -->
+<script type="importmap">
+  {
+    "imports": {
+      "three": "../render3d/three.module.js",
+      "three/addons/": "../render3d/jsm/",
+      "three/examples/jsm/": "../render3d/jsm/"
+    }
+  }
+</script>
+
+<div id="hud">
+  <div id="score">0</div>
+  <div id="timer">60</div>
+  <div id="hint">WASD / arrows to move &nbsp;·&nbsp; Shift to sprint &nbsp;·&nbsp; R to restart</div>
+  <div id="banner"><h1>Loading Rosh…</h1><p>reading assets/avatars/Rosh.vrm</p></div>
+</div>
+
+<script type="module" src="./game.js"></script>

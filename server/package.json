@@ -1,0 +1,45 @@
+{
+  "name": "server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "doctor": "tsx src/doctor.ts",
+    "typecheck": "tsc --noEmit",
+    "smoke": "tsx src/smoke.ts",
+    "smoke:puppet": "tsx src/puppet-smoke.ts",
+    "smoke:reel": "tsx src/reel-smoke.ts",
+    "smoke:flow": "tsx src/flow-smoke.ts",
+    "smoke:photo": "tsx src/photo-smoke.ts",
+    "preview3d": "tsx src/preview3d.ts",
+    "shots3d": "tsx src/shots3d.ts",
+    "voicetest": "tsx src/voicetest.ts",
+    "motioncheck": "tsx src/motioncheck.ts",
+    "parsetest": "tsx src/parsetest.ts",
+    "backgrounds": "tsx src/makeBackgrounds.ts",
+    "smoke:clip": "tsx src/clip-smoke.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.68.0",
+    "@google/genai": "^2.16.0",
+    "@pixiv/three-vrm": "^3.5.5",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "googleapis": "^144.0.0",
+    "multer": "^1.4.5-lts.1",
+    "open": "^10.1.0",
+    "puppeteer-core": "^25.5.0",
+    "three": "^0.185.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/multer": "^1.4.12",
+    "@types/node": "^22.10.5",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  }
+}
