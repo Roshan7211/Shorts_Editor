@@ -6,6 +6,10 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
+    // Vite rejects any request whose Host header it does not recognise, which
+    // is every request arriving through a tunnel. Naming the tunnel domains
+    // lets the phone in without opening the dev server to arbitrary hosts.
+    allowedHosts: ['.trycloudflare.com', '.ngrok-free.app', '.loca.lt'],
     proxy: {
       // Everything the server owns: REST, SSE progress, and generated media.
       //

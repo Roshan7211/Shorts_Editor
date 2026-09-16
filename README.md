@@ -20,6 +20,29 @@ npm run dev               # → http://localhost:5173
 `npm run smoke` renders a two-scene test video with **no API key and no spend** —
 useful for checking the media pipeline on its own.
 
+### Using it from a phone
+
+```bash
+npm run dev               # leave this running
+npm run phone             # prints an https://….trycloudflare.com URL
+```
+
+Open that URL on the phone and the whole app is there — clipping, the editor,
+renders and downloads all work, because they are still executing on this Mac.
+
+There is no cloud deployment, and a serverless host such as Vercel cannot
+provide one: the server shells out to `ffmpeg`, to `yt-dlp` inside a Python
+venv, and to an ONNX matte in a second venv, writes generated media to disk,
+and streams render progress for minutes at a time. Serverless functions offer
+none of those — no arbitrary binaries, a read-only filesystem, a bundle limit
+far below the 1.7 GB of vendored tooling, and an execution cap shorter than a
+single clip download. Tunnelling to the machine that already has the toolchain
+is the honest version of the same goal.
+
+The trade-off is that the Mac must be awake with `npm run dev` running, and a
+quick tunnel's URL changes every restart. A free Cloudflare account pins it to
+a permanent hostname if that becomes annoying.
+
 ---
 
 ## How it works
