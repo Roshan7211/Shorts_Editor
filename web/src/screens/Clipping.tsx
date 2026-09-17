@@ -317,14 +317,11 @@ export function Clipping() {
     };
   }, [url, raw]);
 
-  const edited =
-    check?.state === 'done' && check.url === url.trim() && check.result?.verdict === 'edited';
-
-  const start = async (force = false) => {
+  const start = async () => {
     setError(null);
     setStarting(true);
     try {
-      const job = await api.createClip({ url: url.trim(), count, style, raw, force, captions });
+      const job = await api.createClip({ url: url.trim(), count, style, raw, captions });
       setActive(job);
       setUrl('');
       setCheck(null);
@@ -488,7 +485,7 @@ export function Clipping() {
                 placeholder="https://www.youtube.com/watch?v=…"
                 onChange={(e) => setUrl(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && url.trim() && !busy && !edited) void start();
+                  if (e.key === 'Enter' && url.trim() && !busy) void start();
                 }}
               />
             </Field>
@@ -507,7 +504,7 @@ export function Clipping() {
           <Button
             variant="primary"
             onClick={() => void start()}
-            disabled={!url.trim() || starting || busy || edited}
+            disabled={!url.trim() || starting || busy}
           >
             {starting ? 'Starting…' : 'Generate'}
           </Button>
@@ -591,25 +588,13 @@ export function Clipping() {
                   {check.result.verdict === 'light' &&
                     `Mostly clean — text on ${Math.round(check.result.textFrames * 100)}% of frames.`}
                   {check.result.verdict === 'edited' &&
-                    `Already edited — ${Math.round(check.result.textFrames * 100)}% of frames carry burned-in text.`}
+                    `Text on ${Math.round(check.result.textFrames * 100)}% of sampled frames.`}
                 </span>
                 {check.result.verdict === 'edited' && (
-                  <>
-                    <p className="mt-1.5 leading-snug text-cream/45">
-                      Those pixels are part of the picture, so a raw cut cannot remove them and your
-                      own captions would land on top of them. Pick a cleaner source — or cut it
-                      anyway if that text is a scoreboard or a screen-share rather than captions.
-                    </p>
-                    <button
-                      onClick={() => void start(true)}
-                      disabled={starting || busy}
-                      className="mt-2 rounded-md border border-[var(--color-edge)] px-2.5 py-1
-                        text-cream/70 transition-colors hover:border-cream/30 hover:text-cream
-                        disabled:opacity-50"
-                    >
-                      {starting ? 'Starting…' : 'Cut it anyway'}
-                    </button>
-                  </>
+                  <p className="mt-1.5 leading-snug text-cream/45">
+                    If that is burned-in captions, a raw cut cannot remove them — they are part of
+                    the picture. If it is signs and titles inside the scene, ignore this.
+                  </p>
                 )}
               </div>
             )}

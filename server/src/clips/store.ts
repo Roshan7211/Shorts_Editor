@@ -49,7 +49,6 @@ export function loadClip(id: string): ClipJob | null {
     job.log ??= [];
     // Added after jobs were already on disk; both are read unconditionally.
     job.rawness ??= null;
-    job.force ??= false;
     // Styled cuts always burned their text before this was a choice.
     job.captions ??= true;
     return job;

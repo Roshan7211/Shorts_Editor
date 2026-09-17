@@ -693,21 +693,11 @@ export interface ClipJob {
   /**
    * How heavily the source was already edited, measured before downloading it.
    *
-   * Only filled in for raw cuts, because that is the mode the answer changes:
-   * a raw cut promises footage the editor can work on, and a source carrying
-   * burned-in captions cannot deliver that however the cut is made. Null when
-   * the check was skipped or could not run.
+   * Advisory only — it is reported, never enforced, because it counts text on
+   * screen rather than who put it there. Only filled in for raw cuts, and null
+   * when the check was skipped or could not run.
    */
   rawness: Rawness | null;
-  /**
-   * Cut even though the source measured as already edited.
-   *
-   * The check has a known blind spot — it counts text on screen, not
-   * authorship, so a screen-share or a scoreboard reads as edited when nothing
-   * was added in post. Being able to overrule it is what keeps a false
-   * positive from being a dead end.
-   */
-  force: boolean;
   /**
    * Romanised forms of the caption vocabulary, keyed by the original token.
    * Every reference Short romanises Hindi rather than setting Devanagari, and

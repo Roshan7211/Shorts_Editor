@@ -58,7 +58,6 @@ export function createClipJob(
   count = DEFAULT_COUNT,
   styleMode: ClipStyle | 'auto' = 'auto',
   raw = false,
-  force = false,
   captions = true,
 ): ClipJob {
   const videoId = parseVideoId(url);
@@ -84,7 +83,6 @@ export function createClipJob(
     raw,
     captions,
     rawness: null,
-    force,
     roman: {},
     candidates: [],
     log: [],
@@ -117,38 +115,35 @@ async function runClipJob(id: string): Promise<void> {
     /* ----------------------------------------------------------- rawness --- */
     // Only for raw cuts, and only before anything large is downloaded.
     //
-    // A raw cut exists to hand the editor clean footage, and a source that
-    // already carries burned-in captions cannot do that: those pixels are part
-    // of the image, so no cutting option removes them and the editor's own
-    // captions land on top of someone else's. Refusing here costs six seconds
-    // of sampling instead of a full download and a render.
-    if (job.raw && !job.force) {
+    // Burned-in captions are part of the picture, so a raw cut cannot remove
+    // them and the editor's own captions would land on top of someone else's.
+    // Worth six seconds to say so up front — but only to say so: what counts
+    // as text here is anything bright and letter-shaped, which a film scene
+    // has plenty of without anyone having edited it.
+    if (job.raw) {
       progress(job, 'fetching', 'Checking how heavily this source was already edited…');
       let measured: Rawness | null = null;
       try {
         measured = await measureRawness(job.url);
       } catch (err) {
-        // A failed measurement must not block the cut: the check is advisory,
-        // and yt-dlp failing on the sample says nothing about whether the
-        // footage is usable. Only a measurement that came back and said
-        // "edited" refuses, which is why that decision sits outside this catch
-        // rather than being thrown through it.
+        // Nothing here blocks the cut, a failed check least of all: yt-dlp
+        // failing on the sample says nothing about whether the footage is
+        // usable.
         progress(job, 'fetching', `Could not check the source (${message(err)}) — continuing.`);
       }
 
       if (measured) {
         job.rawness = measured;
         saveClip(job);
-        if (measured.verdict === 'edited') {
-          const pct = Math.round(measured.textFrames * 100);
-          throw new Error(
-            `This source is already edited — ${pct}% of sampled frames carry burned-in text, ` +
-            `likely ${job.channel || 'the uploader'}'s own captions. They are part of the ` +
-            'picture, so a raw cut cannot remove them. Pick a cleaner source, or clip it ' +
-            'anyway if the text is a scoreboard or a screen-share rather than captions.',
-          );
-        }
-        progress(job, 'fetching', `Source looks ${measured.verdict} — continuing.`);
+        const pct = Math.round(measured.textFrames * 100);
+        // Reported, never refused. The measurement counts text on screen, not
+        // who put it there, so a film scene full of signs and titles scores
+        // the same as a clip channel's burned-in captions — and refusing on
+        // that reading blocked sources that were perfectly usable.
+        progress(job, 'fetching', measured.verdict === 'edited'
+          ? `Heads-up: text on ${pct}% of sampled frames. If that is burned-in captions ` +
+            'rather than the scene, a raw cut cannot remove it. Cutting anyway.'
+          : `Source looks ${measured.verdict} (text on ${pct}% of frames) — continuing.`);
       }
     }
 

@@ -696,7 +696,7 @@ export const api = {
   createClip: (
     body: {
       url: string; count: number; style: ClipStyle | 'auto';
-      raw: boolean; force?: boolean; captions?: boolean;
+      raw: boolean; captions?: boolean;
     },
   ) =>
     post<ClipJob>('/api/clips', body),
