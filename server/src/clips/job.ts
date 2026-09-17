@@ -12,7 +12,7 @@ import {
 import {
   downloadSource, fetchMeta, fetchWords, parseVideoId, pickCaptionLang, type Word,
 } from './source.js';
-import type { ClipCandidate, ClipJob, ClipStyle } from '../types.js';
+import type { ClipCandidate, ClipJob, ClipStyle, Rawness } from '../types.js';
 
 /**
  * The clipping pipeline: one URL in, N vertical Shorts out.
@@ -122,11 +122,23 @@ async function runClipJob(id: string): Promise<void> {
     // of sampling instead of a full download and a render.
     if (job.raw && !job.force) {
       progress(job, 'fetching', 'Checking how heavily this source was already edited…');
+      let measured: Rawness | null = null;
       try {
-        job.rawness = await measureRawness(job.url);
+        measured = await measureRawness(job.url);
+      } catch (err) {
+        // A failed measurement must not block the cut: the check is advisory,
+        // and yt-dlp failing on the sample says nothing about whether the
+        // footage is usable. Only a measurement that came back and said
+        // "edited" refuses, which is why that decision sits outside this catch
+        // rather than being thrown through it.
+        progress(job, 'fetching', `Could not check the source (${message(err)}) — continuing.`);
+      }
+
+      if (measured) {
+        job.rawness = measured;
         saveClip(job);
-        if (job.rawness.verdict === 'edited') {
-          const pct = Math.round(job.rawness.textFrames * 100);
+        if (measured.verdict === 'edited') {
+          const pct = Math.round(measured.textFrames * 100);
           throw new Error(
             `This source is already edited — ${pct}% of sampled frames carry burned-in text, ` +
             `likely ${job.channel || 'the uploader'}'s own captions. They are part of the ` +
@@ -134,13 +146,7 @@ async function runClipJob(id: string): Promise<void> {
             'anyway if the text is a scoreboard or a screen-share rather than captions.',
           );
         }
-        progress(job, 'fetching', `Source looks ${job.rawness.verdict} — continuing.`);
-      } catch (err) {
-        // A failed measurement must not block the cut: the check is an
-        // advisory, and yt-dlp failing on the sample says nothing about
-        // whether the footage is usable.
-        if (job.rawness?.verdict === 'edited') throw err;
-        progress(job, 'fetching', `Could not check the source (${message(err)}) — continuing.`);
+        progress(job, 'fetching', `Source looks ${measured.verdict} — continuing.`);
       }
     }
 

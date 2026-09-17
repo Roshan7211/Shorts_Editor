@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { PATHS, VIDEO } from '../config.js';
-import { ffmpeg, pickEncoder, encoderArgs } from './run.js';
+import { METADATA_FREE, ffmpeg, pickEncoder, encoderArgs } from './run.js';
 
 /**
  * 2.5D puppet compositor.
@@ -156,6 +156,7 @@ export async function renderPuppetClip(args: {
     ...encoderArgs(encoder),
     '-pix_fmt', 'yuv420p',
     '-r', String(fps),
+    ...METADATA_FREE,
     destPath,
   ]);
 

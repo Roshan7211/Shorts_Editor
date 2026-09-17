@@ -473,7 +473,7 @@ export function Clipping() {
 
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-64 flex-1">
-            <Field label="YouTube link" hint="Watch, youtu.be, or /shorts — captions must be available.">
+            <Field label="YouTube link" hint="Watch, youtu.be, or /shorts. Captions are used when present, audio when not.">
               <Input
                 value={url}
                 placeholder="https://www.youtube.com/watch?v=…"

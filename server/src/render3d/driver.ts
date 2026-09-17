@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import puppeteer, { type Browser } from 'puppeteer-core';
 import { ENV, PATHS, ROOT, VIDEO } from '../config.js';
-import { ffmpeg, pickEncoder, encoderArgs } from '../ffmpeg/run.js';
+import { METADATA_FREE, ffmpeg, pickEncoder, encoderArgs } from '../ffmpeg/run.js';
 
 /**
  * Drives the WebGL renderer in headless Chrome and turns frames into clips.
@@ -151,6 +151,7 @@ export async function render3dScenes(args: {
         '-vf', `scale=${VIDEO.width}:${VIDEO.height}:flags=lanczos,format=yuv420p`,
         ...encoderArgs(encoder),
         '-r', String(VIDEO.fps),
+        ...METADATA_FREE,
         clipPath,
       ]);
 

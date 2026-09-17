@@ -1,5 +1,5 @@
 import { VIDEO } from '../config.js';
-import { ffmpeg, pickEncoder, encoderArgs } from './run.js';
+import { METADATA_FREE, ffmpeg, pickEncoder, encoderArgs } from './run.js';
 
 /**
  * Motion for fast-cut shorts.
@@ -100,6 +100,7 @@ export async function renderKenBurnsClip(args: {
     ...encoderArgs(encoder),
     '-pix_fmt', 'yuv420p',
     '-r', String(fps),
+    ...METADATA_FREE,
     destPath,
   ]);
 
