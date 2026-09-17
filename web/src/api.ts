@@ -1,5 +1,14 @@
 /** Thin fetch wrapper + the shapes the server returns. */
 
+/** How heavily a source was already edited, sampled before downloading it. */
+export interface Rawness {
+  /** 0-1: fraction of sampled frames carrying bright text. */
+  textFrames: number;
+  verdict: 'raw' | 'light' | 'edited';
+  width: number;
+  height: number;
+}
+
 export interface StylePreset {
   id: string;
   name: string;
@@ -678,14 +687,15 @@ export const api = {
       .then((r) => r.results);
   },
   rawness: (url: string) =>
-    request<{ textFrames: number; verdict: 'raw' | 'light' | 'edited'; width: number; height: number }>(
-      `/api/clips/rawness?url=${encodeURIComponent(url)}`),
+    request<Rawness>(`/api/clips/rawness?url=${encodeURIComponent(url)}`),
   discoverTrending: () =>
     request<{ results: DiscoverSource[] }>('/api/clips/discover/trending?limit=18')
       .then((r) => r.results),
   listClips: () => request<{ clips: ClipJob[] }>('/api/clips').then((r) => r.clips),
   getClip: (id: string) => request<ClipJob>(`/api/clips/${id}`),
-  createClip: (body: { url: string; count: number; style: ClipStyle | 'auto'; raw: boolean }) =>
+  createClip: (
+    body: { url: string; count: number; style: ClipStyle | 'auto'; raw: boolean; force?: boolean },
+  ) =>
     post<ClipJob>('/api/clips', body),
   updateCandidate: (
     id: string,

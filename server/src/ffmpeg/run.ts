@@ -22,6 +22,40 @@ function resolveBinary(name: 'ffmpeg' | 'ffprobe'): string {
 export const FFMPEG = resolveBinary('ffmpeg');
 export const FFPROBE = resolveBinary('ffprobe');
 
+/**
+ * Output flags that leave nothing identifying in the container.
+ *
+ * A downloaded source arrives carrying the uploader's title, description,
+ * chapter marks and creation time, and ffmpeg copies all of it into the render
+ * by default — so a finished Short would otherwise name where it came from and
+ * when it was made. `-map_metadata -1` drops the inherited tags, the chapter
+ * map drops YouTube's section marks, and `+bitexact` stops the muxer and the
+ * encoder writing their own version strings back in.
+ *
+ * Spread into every output rather than repeated, so a new render site cannot
+ * quietly ship the tags again.
+ */
+export const METADATA_FREE = [
+  '-map_metadata', '-1',
+  '-map_chapters', '-1',
+  '-fflags', '+bitexact',
+  '-flags:v', '+bitexact',
+  // +bitexact shortens the codec's own tag but does not remove it, and the
+  // stream handler survives -map_metadata because the muxer writes it fresh.
+  '-metadata:s:v', 'encoder=',
+  '-metadata:s:v', 'handler_name=',
+  '-metadata:s:a', 'handler_name=',
+] as const;
+
+/**
+ * What a stripped file still reports: `major_brand`, `minor_version` and
+ * `compatible_brands`, plus the generic `VideoHandler` / `SoundHandler` names
+ * the MP4 muxer insists on writing. Those are structural container fields,
+ * identical on every file ffmpeg produces, and name neither the source nor the
+ * machine — measured on a YouTube download, which arrives tagged
+ * "ISO Media file produced by Google Inc." and comes out with that gone.
+ */
+
 function run(bin: string, args: string[]): Promise<string> {
   return new Promise((resolve, reject) => {
     const child = spawn(bin, args);

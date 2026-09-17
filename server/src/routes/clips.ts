@@ -132,7 +132,9 @@ clipsRouter.post('/', (req, res) => {
     const count = Number(req.body?.count ?? DEFAULT_COUNT);
     const style = String(req.body?.style ?? 'auto') as ClipStyle | 'auto';
     const raw = Boolean(req.body?.raw);
-    res.status(201).json(decorate(createClipJob(url, count, style, raw)));
+    // Set once the user has seen the rawness warning and chosen to go ahead.
+    const force = Boolean(req.body?.force);
+    res.status(201).json(decorate(createClipJob(url, count, style, raw, force)));
   } catch (err) {
     fail(res, err);
   }

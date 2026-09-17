@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { PATHS, VIDEO } from '../config.js';
-import { ffmpeg, pickEncoder, encoderArgs } from '../ffmpeg/run.js';
+import { METADATA_FREE, ffmpeg, pickEncoder, encoderArgs } from '../ffmpeg/run.js';
 
 /**
  * Final mux for a reel: concat the per-shot clips, optionally lay a track under
@@ -54,6 +54,7 @@ export async function assembleReel(args: {
     // decoded a few samples past the last frame.
     '-t', String(duration),
     '-movflags', '+faststart',
+    ...METADATA_FREE,
     destPath,
   ]);
 

@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { FFMPEG, ffmpeg, probeResolution } from '../ffmpeg/run.js';
+import { FFMPEG, METADATA_FREE, ffmpeg, probeResolution } from '../ffmpeg/run.js';
 import { buildGraph, type StyleCard } from './styles.js';
 import type { Word } from './source.js';
 import type { ClipStyle } from '../types.js';
@@ -183,6 +183,7 @@ export async function rawCut(opts: {
     '-pix_fmt', 'yuv420p',
     '-c:a', 'aac', '-b:a', '192k', '-ar', '48000',
     '-movflags', '+faststart',
+    ...METADATA_FREE,
     opts.outFile,
   ]);
 }
@@ -222,6 +223,7 @@ export async function cutClip(opts: CutOptions): Promise<void> {
     '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11',
     '-c:a', 'aac', '-b:a', '192k', '-ar', '48000',
     '-movflags', '+faststart',
+    ...METADATA_FREE,
     opts.outFile,
   ]);
 }

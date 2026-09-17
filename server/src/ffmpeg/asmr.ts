@@ -1,5 +1,5 @@
 import { VIDEO } from '../config.js';
-import { ffmpeg, ffprobe, pickEncoder, encoderArgs, probeDuration } from './run.js';
+import { METADATA_FREE, ffmpeg, ffprobe, pickEncoder, encoderArgs, probeDuration } from './run.js';
 
 /**
  * Ingest and assembly for Google Flow ASMR clips.
@@ -91,6 +91,7 @@ export async function ingestFlowClip(args: {
     // Bound the audio to the picture — the silent filler source is infinite.
     '-shortest',
     '-movflags', '+faststart',
+    ...METADATA_FREE,
     destPath,
   ]);
 
@@ -251,6 +252,7 @@ export async function assembleAsmr(args: {
     // The bed source is infinite; the picture defines the length.
     '-t', duration.toFixed(3),
     '-movflags', '+faststart',
+    ...METADATA_FREE,
     destPath,
   ]);
 

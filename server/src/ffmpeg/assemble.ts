@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { PATHS, VIDEO } from '../config.js';
-import { ffmpeg, pickEncoder, encoderArgs } from './run.js';
+import { METADATA_FREE, ffmpeg, pickEncoder, encoderArgs } from './run.js';
 import { CAPTION_FONT } from './captions.js';
 import type { StylePreset } from '../types.js';
 
@@ -105,6 +105,7 @@ export async function assembleVideo(args: {
     // Narration length defines the video; music is looped and cut to fit.
     '-shortest',
     '-movflags', '+faststart',
+    ...METADATA_FREE,
     destPath,
   ]);
 

@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { FFMPEG } from '../ffmpeg/run.js';
 import { YTDLP, isYtDlpAvailable, ytEnv } from './source.js';
+import type { Rawness } from '../types.js';
 
 /**
  * How heavily a clip has already been edited.
@@ -24,13 +25,13 @@ import { YTDLP, isYtDlpAvailable, ytEnv } from './source.js';
 
 const SAMPLE_SECONDS = 6;
 
-export interface Rawness {
-  /** 0-1: fraction of sampled frames carrying bright text. */
-  textFrames: number;
-  verdict: 'raw' | 'light' | 'edited';
-  width: number;
-  height: number;
-}
+/**
+ * Above this share of frames carrying text, a source is someone's finished
+ * edit rather than footage. Exported so the callers that refuse a download and
+ * the UI that explains why cannot drift apart from the verdict.
+ */
+export const EDITED_ABOVE = 0.35;
+const LIGHT_ABOVE = 0.08;
 
 function run(bin: string, args: string[], timeoutMs = 60_000): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -99,7 +100,7 @@ export async function measureRawness(url: string): Promise<Rawness> {
       textFrames: Number(textFrames.toFixed(3)),
       // Thresholds from measured examples: a clip channel runs 0.92-0.97,
       // an official show channel's own upload 0.08.
-      verdict: textFrames > 0.35 ? 'edited' : textFrames > 0.08 ? 'light' : 'raw',
+      verdict: textFrames > EDITED_ABOVE ? 'edited' : textFrames > LIGHT_ABOVE ? 'light' : 'raw',
       width,
       height,
     };

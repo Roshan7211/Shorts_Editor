@@ -47,6 +47,9 @@ export function loadClip(id: string): ClipJob | null {
     const job = JSON.parse(fs.readFileSync(clipFile(id), 'utf8')) as ClipJob;
     job.candidates ??= [];
     job.log ??= [];
+    // Added after jobs were already on disk; both are read unconditionally.
+    job.rawness ??= null;
+    job.force ??= false;
     return job;
   } catch {
     return null;

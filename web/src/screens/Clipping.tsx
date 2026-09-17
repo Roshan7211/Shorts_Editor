@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   api,
   type ClipCandidate, type ClipJob, type ClipOptions, type ClipStyle,
-  type DiscoverPreset, type DiscoverSource,
+  type DiscoverPreset, type DiscoverSource, type Rawness,
 } from '../api';
 import { Banner, Button, Field, Input, Panel, Spinner } from '../ui';
 
@@ -235,6 +235,11 @@ export function Clipping() {
   const [finding, setFinding] = useState(false);
   const [findQuery, setFindQuery] = useState('');
   const [rawness, setRawness] = useState<Record<string, string>>({});
+  // The pasted link's own rawness check, kept against the url it describes so
+  // a stale answer can never be shown for a link that has since changed.
+  const [check, setCheck] = useState<
+    { url: string; state: 'checking' | 'done' | 'failed'; result?: Rawness; error?: string } | null
+  >(null);
 
   const refresh = useCallback(async () => {
     const list = await api.listClips().catch(() => []);
@@ -271,13 +276,49 @@ export function Clipping() {
     return () => clearInterval(timer);
   }, [busy, refresh]);
 
-  const start = async () => {
+  /**
+   * Measures the pasted source while the user is still deciding.
+   *
+   * Only for raw cuts: burned-in captions are only a problem for the mode that
+   * promises clean footage. Debounced because the check downloads a six-second
+   * sample, which is far too expensive to fire on every keystroke.
+   */
+  useEffect(() => {
+    const u = url.trim();
+    if (!raw || !/^https?:\/\/(www\.)?(youtube\.com|youtu\.be|m\.youtube\.com)\//.test(u)) {
+      setCheck(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setCheck({ url: u, state: 'checking' });
+      try {
+        const result = await api.rawness(u);
+        if (!cancelled) setCheck({ url: u, state: 'done', result });
+      } catch (err) {
+        // Advisory only, so a failed check never blocks the cut.
+        if (!cancelled) {
+          setCheck({ url: u, state: 'failed', error: err instanceof Error ? err.message : String(err) });
+        }
+      }
+    }, 900);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [url, raw]);
+
+  const edited =
+    check?.state === 'done' && check.url === url.trim() && check.result?.verdict === 'edited';
+
+  const start = async (force = false) => {
     setError(null);
     setStarting(true);
     try {
-      const job = await api.createClip({ url: url.trim(), count, style, raw });
+      const job = await api.createClip({ url: url.trim(), count, style, raw, force });
       setActive(job);
       setUrl('');
+      setCheck(null);
       await refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -438,7 +479,7 @@ export function Clipping() {
                 placeholder="https://www.youtube.com/watch?v=…"
                 onChange={(e) => setUrl(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && url.trim() && !busy) void start();
+                  if (e.key === 'Enter' && url.trim() && !busy && !edited) void start();
                 }}
               />
             </Field>
@@ -454,7 +495,11 @@ export function Clipping() {
               />
             </Field>
           </div>
-          <Button variant="primary" onClick={start} disabled={!url.trim() || starting || busy}>
+          <Button
+            variant="primary"
+            onClick={() => void start()}
+            disabled={!url.trim() || starting || busy || edited}
+          >
             {starting ? 'Starting…' : 'Generate'}
           </Button>
         </div>
@@ -474,6 +519,59 @@ export function Clipping() {
             </span>
           </span>
         </label>
+
+        {/* The check the raw cut depends on, shown while the link is still editable. */}
+        {check && check.url === url.trim() && (
+          <div className="mt-3 rounded-lg border border-[var(--color-edge)] bg-black/15 px-3 py-2.5 text-xs">
+            {check.state === 'checking' && (
+              <span className="flex items-center gap-2 text-cream/55">
+                <Spinner /> Checking how heavily this source was already edited…
+              </span>
+            )}
+            {check.state === 'failed' && (
+              <span className="text-cream/45">
+                Could not check this source ({check.error}) — you can still cut it.
+              </span>
+            )}
+            {check.state === 'done' && check.result && (
+              <div>
+                <span
+                  className={
+                    check.result.verdict === 'raw'
+                      ? 'text-emerald-300/85'
+                      : check.result.verdict === 'light'
+                        ? 'text-cream/60'
+                        : 'text-amber-200/85'
+                  }
+                >
+                  {check.result.verdict === 'raw' && 'Clean source — nothing burned into the picture.'}
+                  {check.result.verdict === 'light' &&
+                    `Mostly clean — text on ${Math.round(check.result.textFrames * 100)}% of frames.`}
+                  {check.result.verdict === 'edited' &&
+                    `Already edited — ${Math.round(check.result.textFrames * 100)}% of frames carry burned-in text.`}
+                </span>
+                {check.result.verdict === 'edited' && (
+                  <>
+                    <p className="mt-1.5 leading-snug text-cream/45">
+                      Those pixels are part of the picture, so a raw cut cannot remove them and your
+                      own captions would land on top of them. Pick a cleaner source — or cut it
+                      anyway if that text is a scoreboard or a screen-share rather than captions.
+                    </p>
+                    <button
+                      onClick={() => void start(true)}
+                      disabled={starting || busy}
+                      className="mt-2 rounded-md border border-[var(--color-edge)] px-2.5 py-1
+                        text-cream/70 transition-colors hover:border-cream/30 hover:text-cream
+                        disabled:opacity-50"
+                    >
+                      {starting ? 'Starting…' : 'Cut it anyway'}
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {options && !raw && (
           <div className="mt-4">

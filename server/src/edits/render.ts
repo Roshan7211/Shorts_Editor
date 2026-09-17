@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { PATHS } from '../config.js';
-import { ffmpeg } from '../ffmpeg/run.js';
+import { METADATA_FREE, ffmpeg } from '../ffmpeg/run.js';
 import { lookFilters } from './looks.js';
 import type {
   EditCaption, EditCaptionStyle, EditEffect, EditOverlay, EditProject,
@@ -621,6 +621,7 @@ export async function renderProject(project: EditProject, preview = false): Prom
     '-pix_fmt', 'yuv420p',
     '-c:a', 'aac', '-b:a', preview ? '128k' : '192k', '-ar', '48000',
     '-movflags', '+faststart',
+    ...METADATA_FREE,
     out,
   ]);
   return name;

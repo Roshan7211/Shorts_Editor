@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { generateClipTitles, isLlmConfigured, romanise } from '../providers/llm/index.js';
 import { countCuts, cutClip, hasBurnedSubtitles, rawCut } from './render.js';
+import { measureRawness } from './rawness.js';
 import { findAudioMoments } from './audio-moments.js';
 import { assignStyles } from './styles.js';
 import { pickWindows, rankWindows, snap, transcriptOf } from './select.js';
@@ -57,6 +58,7 @@ export function createClipJob(
   count = DEFAULT_COUNT,
   styleMode: ClipStyle | 'auto' = 'auto',
   raw = false,
+  force = false,
 ): ClipJob {
   const videoId = parseVideoId(url);
   if (!videoId) {
@@ -79,6 +81,8 @@ export function createClipJob(
     count: clamped,
     styleMode,
     raw,
+    rawness: null,
+    force,
     roman: {},
     candidates: [],
     log: [],
@@ -107,6 +111,38 @@ async function runClipJob(id: string): Promise<void> {
     job.sourceTitle = meta.title;
     job.channel = meta.channel;
     job.duration = meta.duration;
+
+    /* ----------------------------------------------------------- rawness --- */
+    // Only for raw cuts, and only before anything large is downloaded.
+    //
+    // A raw cut exists to hand the editor clean footage, and a source that
+    // already carries burned-in captions cannot do that: those pixels are part
+    // of the image, so no cutting option removes them and the editor's own
+    // captions land on top of someone else's. Refusing here costs six seconds
+    // of sampling instead of a full download and a render.
+    if (job.raw && !job.force) {
+      progress(job, 'fetching', 'Checking how heavily this source was already edited…');
+      try {
+        job.rawness = await measureRawness(job.url);
+        saveClip(job);
+        if (job.rawness.verdict === 'edited') {
+          const pct = Math.round(job.rawness.textFrames * 100);
+          throw new Error(
+            `This source is already edited — ${pct}% of sampled frames carry burned-in text, ` +
+            `likely ${job.channel || 'the uploader'}'s own captions. They are part of the ` +
+            'picture, so a raw cut cannot remove them. Pick a cleaner source, or clip it ' +
+            'anyway if the text is a scoreboard or a screen-share rather than captions.',
+          );
+        }
+        progress(job, 'fetching', `Source looks ${job.rawness.verdict} — continuing.`);
+      } catch (err) {
+        // A failed measurement must not block the cut: the check is an
+        // advisory, and yt-dlp failing on the sample says nothing about
+        // whether the footage is usable.
+        if (job.rawness?.verdict === 'edited') throw err;
+        progress(job, 'fetching', `Could not check the source (${message(err)}) — continuing.`);
+      }
+    }
 
     // Captions are the better signal — they say what the noise *was* — but
     // plenty of videos have none, and refusing to clip those was the wrong
