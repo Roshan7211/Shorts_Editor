@@ -162,6 +162,8 @@ export interface CutOptions {
   slug: string;
   /** Crop the source's own subtitle band away before fitting. */
   trimBottom: boolean;
+  /** Burn the treatment's text layers in. */
+  captions: boolean;
 }
 
 /**
@@ -207,6 +209,7 @@ export async function cutClip(opts: CutOptions): Promise<void> {
     footer: opts.footer,
     cardsDir: opts.cardsDir,
     slug: opts.slug,
+    captions: opts.captions,
   });
 
   fs.mkdirSync(path.dirname(opts.outFile), { recursive: true });

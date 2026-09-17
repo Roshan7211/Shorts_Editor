@@ -65,6 +65,8 @@ async function main() {
       cardsDir: path.join(out, '_cards'),
       slug: style,
       trimBottom,
+      // The smoke test exists to look at the treatments, text included.
+      captions: true,
     });
     console.log(`  ${style.padEnd(10)} -> ${((Date.now() - began) / 1000).toFixed(1)}s`);
   }

@@ -682,6 +682,15 @@ export interface ClipJob {
    */
   raw: boolean;
   /**
+   * Burn the treatment's text into a styled cut.
+   *
+   * Separate from `raw` because the two answer different questions: `raw`
+   * decides whether there is a treatment at all, this decides whether that
+   * treatment writes words on the picture. Ignored for a raw cut, which never
+   * draws anything.
+   */
+  captions: boolean;
+  /**
    * How heavily the source was already edited, measured before downloading it.
    *
    * Only filled in for raw cuts, because that is the mode the answer changes:

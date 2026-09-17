@@ -59,6 +59,7 @@ export function createClipJob(
   styleMode: ClipStyle | 'auto' = 'auto',
   raw = false,
   force = false,
+  captions = true,
 ): ClipJob {
   const videoId = parseVideoId(url);
   if (!videoId) {
@@ -81,6 +82,7 @@ export function createClipJob(
     count: clamped,
     styleMode,
     raw,
+    captions,
     rawness: null,
     force,
     roman: {},
@@ -359,6 +361,7 @@ async function runClipJob(id: string): Promise<void> {
         cardsDir: clipPath(job.id, 'clips', '_cards'),
         slug,
         trimBottom,
+        captions: job.captions,
       });
       c.file = path.join('clips', `${slug}.mp4`);
       saveClip(job);
@@ -401,6 +404,7 @@ export async function recutOne(id: string, index: number): Promise<ClipJob> {
       cardsDir: clipPath(id, 'clips', '_cards'),
       slug,
       trimBottom: await hasBurnedSubtitles(source, job.duration),
+      captions: job.captions,
     });
   }));
 

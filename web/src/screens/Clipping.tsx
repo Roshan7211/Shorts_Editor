@@ -6,6 +6,14 @@ import {
 } from '../api';
 import { Banner, Button, Field, Input, Panel, Spinner } from '../ui';
 
+/** Selectable card in the Output list. */
+const card = (on: boolean) =>
+  `max-w-56 rounded-lg border px-3 py-2 text-left transition-colors ${
+    on
+      ? 'border-[var(--color-clay)] bg-[var(--color-clay)]/10'
+      : 'border-[var(--color-edge)] hover:border-cream/25'
+  }`;
+
 /** Live progress for the job currently running. Same SSE contract as jobs. */
 function useClipProgress(id: string | null, onDone: () => void) {
   const [line, setLine] = useState<{ message: string; pct?: number } | null>(null);
@@ -227,6 +235,7 @@ export function Clipping() {
   const [count, setCount] = useState(3);
   const [style, setStyle] = useState<ClipStyle | 'auto'>('auto');
   const [raw, setRaw] = useState(true);
+  const [captions, setCaptions] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [sentToEditor, setSentToEditor] = useState<number | null>(null);
@@ -315,7 +324,7 @@ export function Clipping() {
     setError(null);
     setStarting(true);
     try {
-      const job = await api.createClip({ url: url.trim(), count, style, raw, force });
+      const job = await api.createClip({ url: url.trim(), count, style, raw, force, captions });
       setActive(job);
       setUrl('');
       setCheck(null);
@@ -504,21 +513,55 @@ export function Clipping() {
           </Button>
         </div>
 
-        <label className="mt-4 flex cursor-pointer items-start gap-2.5">
-          <input
-            type="checkbox"
-            checked={raw}
-            onChange={(e) => setRaw(e.target.checked)}
-            className="mt-0.5 accent-[var(--color-clay)]"
-          />
-          <span className="text-sm">
-            <span className="text-cream/85">Raw clips</span>
-            <span className="mt-0.5 block text-xs leading-snug text-cream/40">
-              Just the moments, cut at source resolution — no reframe, captions or grade.
-              Leave this on when the clips are going into the Editor.
-            </span>
+        {/*
+          * One visible choice rather than a tick box that hides a second list.
+          * "Nothing added" is a real answer here, not the absence of one, so it
+          * sits alongside the treatments instead of governing whether they show.
+          */}
+        <div className="mt-4">
+          <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-cream/50">
+            Output
           </span>
-        </label>
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => setRaw(true)} className={card(raw)}>
+              <span className="block text-sm text-cream">Raw — as it is</span>
+              <span className="mt-0.5 block text-xs leading-snug text-cream/40">
+                Trimmed and nothing else. Source resolution, no reframe, no text, no grade.
+              </span>
+            </button>
+            {options?.styles.map((o) => (
+              <button
+                key={o.id}
+                onClick={() => {
+                  setRaw(false);
+                  setStyle(o.id);
+                }}
+                className={card(!raw && style === o.id)}
+              >
+                <span className="block text-sm text-cream">{o.label}</span>
+                <span className="mt-0.5 block text-xs leading-snug text-cream/40">{o.blurb}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {!raw && (
+          <label className="mt-3 flex cursor-pointer items-start gap-2.5">
+            <input
+              type="checkbox"
+              checked={captions}
+              onChange={(e) => setCaptions(e.target.checked)}
+              className="mt-0.5 accent-[var(--color-clay)]"
+            />
+            <span className="text-sm">
+              <span className="text-cream/85">Burn captions</span>
+              <span className="mt-0.5 block text-xs leading-snug text-cream/40">
+                Off keeps the framing, bands and grade but writes nothing on the picture —
+                what you want when the source already carries captions of its own.
+              </span>
+            </span>
+          </label>
+        )}
 
         {/* The check the raw cut depends on, shown while the link is still editable. */}
         {check && check.url === url.trim() && (
@@ -573,29 +616,6 @@ export function Clipping() {
           </div>
         )}
 
-        {options && !raw && (
-          <div className="mt-4">
-            <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-cream/50">
-              Edit style
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {options.styles.map((o) => (
-                <button
-                  key={o.id}
-                  onClick={() => setStyle(o.id)}
-                  className={`max-w-56 rounded-lg border px-3 py-2 text-left transition-colors ${
-                    style === o.id
-                      ? 'border-[var(--color-clay)] bg-[var(--color-clay)]/10'
-                      : 'border-[var(--color-edge)] hover:border-cream/25'
-                  }`}
-                >
-                  <span className="block text-sm text-cream">{o.label}</span>
-                  <span className="mt-0.5 block text-xs leading-snug text-cream/40">{o.blurb}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
 
         {error && (
           <div className="mt-4">

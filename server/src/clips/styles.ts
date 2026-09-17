@@ -29,6 +29,15 @@ const FONT = {
   devanagari: path.join(PATHS.fonts, 'NotoSansDevanagari-Static-Bold.ttf'),
 };
 
+/**
+ * Joins a treatment's filters, standing in `null` when there are none.
+ *
+ * Dropping the text can empty the list, and `[in][out]` with nothing between
+ * the labels does not parse. `null` is the pass-through filter and keeps the
+ * graph shaped the same either way.
+ */
+const chain = (parts: string[]) => (parts.length ? parts.join(',') : 'null');
+
 /** ffmpeg filter syntax treats these as structure; caption text must not. */
 export const esc = (p: string) =>
   p.replace(/\\/g, '\\\\').replace(/:/g, '\\:').replace(/'/g, "\\'");
@@ -62,6 +71,16 @@ export interface StyleInput {
   footer: string;
   cardsDir: string;
   slug: string;
+  /**
+   * Burn the text layers in.
+   *
+   * Every treatment here was modelled on a reference Short, and all three
+   * references carried captions, so the text was welded into the look. That
+   * left no way to ask for the framing, bands and grade on their own — which
+   * is what you want when the clip is headed for the editor, or when the
+   * source already carries captions of its own.
+   */
+  captions: boolean;
 }
 
 /** Writes caption text to a file — inline `text=` cannot survive two levels of
@@ -218,7 +237,7 @@ function headline(input: StyleInput): string {
 
   const parts: string[] = [];
   const head = fit(input.title, W - 150, 2, 62);
-  head.lines.forEach((line, i) => {
+  if (input.captions) head.lines.forEach((line, i) => {
     parts.push(
       drawtext({
         fontfile: `'${esc(faceFor('sans', line))}'`,
@@ -237,14 +256,16 @@ function headline(input: StyleInput): string {
     );
   });
 
-  parts.push(
-    ...karaoke(
-      input.cards, 0, bandY + bandH + 180, 76, 'serif', 'white', 'white',
-      input.cardsDir, input.slug,
-    ),
-  );
+  if (input.captions) {
+    parts.push(
+      ...karaoke(
+        input.cards, 0, bandY + bandH + 180, 76, 'serif', 'white', 'white',
+        input.cardsDir, input.slug,
+      ),
+    );
+  }
 
-  if (input.footer) {
+  if (input.captions && input.footer) {
     parts.push(
       drawtext({
         fontfile: `'${esc(FONT.condensed)}'`,
@@ -263,7 +284,7 @@ function headline(input: StyleInput): string {
     // Padded onto black rather than composited over a blurred copy: the
     // reference's ground is flat black and the contrast is the point.
     `pad=${W}:${H}:0:${bandY}:black[comp];` +
-    `[comp]${parts.join(',')}[v]`
+    `[comp]${chain(parts)}[v]`
   );
 }
 
@@ -289,7 +310,7 @@ function closeup(input: StyleInput): string {
 
   const parts: string[] = [];
   const head = fit(input.title, W - 130, 2, 54);
-  head.lines.forEach((line, i) => {
+  if (input.captions) head.lines.forEach((line, i) => {
     parts.push(
       drawtext({
         fontfile: `'${esc(faceFor('sans', line))}'`,
@@ -312,7 +333,7 @@ function closeup(input: StyleInput): string {
     `[0:v]crop=${cropW}:${cropH}:${Math.round((srcW - cropW) / 2)}:${cropY},` +
     `scale=${W}:${bandH}:flags=lanczos,` +
     `pad=${W}:${H}:0:${H - bandH}:black[comp];` +
-    `[comp]${parts.join(',')}[v]`
+    `[comp]${chain(parts)}[v]`
   );
 }
 
@@ -341,15 +362,15 @@ function cinematic(input: StyleInput): string {
   const topH = bandY;
   const botH = H - bandY - bandH;
 
-  const parts: string[] = [
-    ...karaoke(
-      input.cards, 0, bandY + bandH - 150, 72, 'condensed', '0xF5E14A', '0xFFFFFF',
-      input.cardsDir, input.slug,
-      (s) => s.toUpperCase(),
-    ),
-  ];
+  const parts: string[] = input.captions
+    ? karaoke(
+        input.cards, 0, bandY + bandH - 150, 72, 'condensed', '0xF5E14A', '0xFFFFFF',
+        input.cardsDir, input.slug,
+        (s) => s.toUpperCase(),
+      )
+    : [];
 
-  if (input.footer) {
+  if (input.captions && input.footer) {
     parts.push(
       drawtext({
         fontfile: `'${esc(FONT.condensed)}'`,
@@ -379,7 +400,7 @@ function cinematic(input: StyleInput): string {
     `[base][top]overlay=0:0[withTop];` +
     `[withTop][bot]overlay=0:${bandY + bandH}[stack];` +
     `[stack]vignette=angle=PI/4.2[vig];` +
-    `[vig]${parts.join(',')}[v]`
+    `[vig]${chain(parts)}[v]`
   );
 }
 

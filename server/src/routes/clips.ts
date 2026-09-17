@@ -134,7 +134,10 @@ clipsRouter.post('/', (req, res) => {
     const raw = Boolean(req.body?.raw);
     // Set once the user has seen the rawness warning and chosen to go ahead.
     const force = Boolean(req.body?.force);
-    res.status(201).json(decorate(createClipJob(url, count, style, raw, force)));
+    // Defaults on: a styled cut that silently dropped its captions would be a
+    // stranger surprise than one that keeps them.
+    const captions = req.body?.captions === undefined ? true : Boolean(req.body.captions);
+    res.status(201).json(decorate(createClipJob(url, count, style, raw, force, captions)));
   } catch (err) {
     fail(res, err);
   }

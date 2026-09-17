@@ -694,7 +694,10 @@ export const api = {
   listClips: () => request<{ clips: ClipJob[] }>('/api/clips').then((r) => r.clips),
   getClip: (id: string) => request<ClipJob>(`/api/clips/${id}`),
   createClip: (
-    body: { url: string; count: number; style: ClipStyle | 'auto'; raw: boolean; force?: boolean },
+    body: {
+      url: string; count: number; style: ClipStyle | 'auto';
+      raw: boolean; force?: boolean; captions?: boolean;
+    },
   ) =>
     post<ClipJob>('/api/clips', body),
   updateCandidate: (
