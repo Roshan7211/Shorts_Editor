@@ -66,3 +66,41 @@ export function studio(renderer, accent) {
   return map;
 }
 
+
+/* ------------------------------------------------------------- helpers --- */
+
+export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+export const prog = (t, a, b) => clamp((t - a) / (b - a));
+export const smooth = (p) => p * p * p * (p * (p * 6 - 15) + 10);
+export const eOut = (p) => 1 - Math.pow(1 - p, 3);
+export const eBack = (p) => 1 + 2.5 * Math.pow(p - 1, 3) + 1.5 * Math.pow(p - 1, 2);
+export const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+export function rng(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => ((s = (s * 16807) % 2147483647) / 2147483647);
+}
+
+export const col = (hex) => new THREE.Color(hex);
+export const mixCol = (a, b, t) => col(a).lerp(col(b), t);
+
+export function canvasTexture(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export const glowTexture = () =>
+  canvasTexture(256, 256, (g, w) => {
+    const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+    r.addColorStop(0, 'rgba(255,255,255,1)');
+    r.addColorStop(0.18, 'rgba(255,255,255,.75)');
+    r.addColorStop(0.45, 'rgba(255,255,255,.18)');
+    r.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = r;
+    g.fillRect(0, 0, w, w);
+  });

@@ -66,10 +66,26 @@ tagline: Hang it out at the right time
 
 Every word, picture, mood and colour is editable before rendering.
 
-**Each ad gets its own 3D world** (`server/src/marketing/template/world3d.js`),
-chosen from what the app is about — a sky with weather for outdoor apps (with a
-clothesline for laundry), a studio of glossy shapes in the brand colours for
-everything else — and laid out from a per-ad seed, so no two ads look alike.
+**Each ad gets its own 3D world** (`server/src/marketing/template/`), chosen
+from what the app is about and laid out from a per-ad seed, so no two ads look
+alike:
+
+- *Sky* (`sky-world.js`, `atmosphere.js`, `cloth.js`) for outdoor apps: a
+  physically based sky with procedural cumulus that casts moving shadows on the
+  meadow, sunlight and sky light that match it, photographed grass, wood, bark
+  and fabric (`assets/textures`, CC0), swaying grass and wildflowers, and — for
+  laundry — washing that is simulated as cloth, pinned at its pegs and blown by
+  gusting wind.
+- *Studio* (`studio-world.js`) for everything else: a product-photography set —
+  a seamless cove in a tint of the brand, a soft key light with real shadows,
+  a coloured rim, studio reflections, a still life of glossy, satin and chrome
+  objects on plinths to either side of each shot, one of the app's own feature
+  icons as each scene's hero piece, and dust drifting in the light. Outdoor
+  apps without a clothesline get a lone tree as the subject instead.
+
+Every frame goes through a lens: ambient occlusion, depth of field focused on
+the subject of the shot, a glow on real highlights, a colour grade and a slight
+handheld drift. Feature tiles, the app icon and the phone stay pin-sharp.
 Each scene sets the world's mood (clear, overcast, rain, golden hour, night) and
 the camera glides between scenes instead of cutting. Scene kinds: hero,
 statement, carousel, wall, device (a real 3D phone playing captures and
@@ -84,8 +100,9 @@ per ad by `server/scripts/ad-music.py` — four moods, 120 BPM, every scene
 boundary on a beat. Nothing is licensed, so nothing can be claimed. A
 voice-only version is written alongside, for posting over a trending sound.
 
-**Rendering.** Headless Chrome draws each frame on the GPU, about 0.17s a frame
-here: a 25-second ad in about 2.5 minutes, twice that with motion blur. Open an
+**Rendering.** Headless Chrome draws each frame on the GPU, about 0.3s a frame
+here for the sky world: a 25-second ad in about 5 minutes, about 9 with motion
+blur. Open an
 ad's `output/ad-*/render/index.html?t=12` in Chrome (started with
 `--allow-file-access-from-files`) to scrub it by hand.
 
@@ -102,8 +119,10 @@ server/src/
     audio.ts           voice (Kokoro) and soundtrack; the timeline
     render.ts          prepares assets, drives Chrome, encodes
     job.ts, store.ts   the ad lifecycle, one folder per ad in output/
-    template/          the page Chrome renders: ad.js, world3d.js, phone3d.js, common3d.js
+    template/          the page Chrome renders: ad.js (scenes and text), world3d.js (camera,
+                       moods, lens, props), sky-world.js, atmosphere.js, cloth.js,
+                       studio-world.js, phone3d.js, common3d.js
 server/scripts/        ad-voice.py, ad-music.py
 web/src/screens/       Marketing.tsx and marketing/*
-assets/                display fonts (SIL OFL) and store badges
+assets/                display fonts (SIL OFL), store badges, photographed textures (CC0)
 ```

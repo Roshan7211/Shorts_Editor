@@ -14,19 +14,45 @@ import type { Timeline } from './audio.js';
  * and of every picture it uses, headless Chrome draws each frame on the GPU,
  * and ffmpeg encodes them as they arrive.
  *
- * Measured on this dual-core Mac: about 0.17s per 1080x1920 frame, most of it
- * the screenshot — a 25-second ad in about 2.5 minutes, twice that with
- * motion blur.
+ * Measured on this dual-core Mac with the sky world and its lens effects:
+ * about 0.3s per 1080x1920 frame — a 25-second ad in about 5 minutes, about 9
+ * with motion blur.
  */
 
 export const FPS = 30;
 const TEMPLATE = path.join(ROOT, 'server', 'src', 'marketing', 'template');
-/** three.js from the npm package: the module plus the core it imports, and the two addons the world uses. */
+/** three.js from the npm package: the module and the core it imports. */
 const THREE_PKG = path.join(ROOT, 'node_modules', 'three');
 const THREE_FILES = ['three.module.js', 'three.core.js'].map((f) => path.join(THREE_PKG, 'build', f));
+/**
+ * The addons the 3D world uses, at their paths under examples/jsm: the passes
+ * import their shaders by relative path, so the layout is kept as it is.
+ */
 const THREE_ADDONS = [
-  path.join(THREE_PKG, 'examples', 'jsm', 'loaders', 'SVGLoader.js'),
-  path.join(THREE_PKG, 'examples', 'jsm', 'geometries', 'RoundedBoxGeometry.js'),
+  'loaders/SVGLoader.js',
+  'objects/Sky.js',
+  'geometries/RoundedBoxGeometry.js',
+  'math/SimplexNoise.js',
+  'postprocessing/EffectComposer.js',
+  'postprocessing/Pass.js',
+  'postprocessing/MaskPass.js',
+  'postprocessing/ShaderPass.js',
+  'postprocessing/RenderPass.js',
+  'postprocessing/GTAOPass.js',
+  'postprocessing/BokehPass.js',
+  'postprocessing/UnrealBloomPass.js',
+  'postprocessing/OutputPass.js',
+  'shaders/CopyShader.js',
+  'shaders/GTAOShader.js',
+  'shaders/PoissonDenoiseShader.js',
+  'shaders/BokehShader.js',
+  'shaders/LuminosityHighPassShader.js',
+  'shaders/OutputShader.js',
+];
+/** The template's own files, copied into every render folder. */
+const TEMPLATE_FILES = [
+  'index.html', 'ad.js', 'common3d.js', 'atmosphere.js', 'cloth.js', 'icons3d.js', 'phone3d.js', 'world3d.js', 'sky-world.js',
+  'studio-world.js',
 ];
 /**
  * The stores' own badges, shown unmodified on the end card for the stores the
@@ -221,17 +247,35 @@ async function prepareAssets(job: AdJob, plan: AdPlan, renderDir: string) {
     return { src: `../assets/${b.file}`, height: b.height };
   });
 
-  return { scenes, floaters, icon, fonts, badges };
+  // The sky world's photographed materials (grass, wood, bark, fabric weave).
+  let textures: string | null = null;
+  const texDir = path.join(PATHS.assets, 'textures');
+  if (plan.theme?.world === 'sky' && fs.existsSync(texDir)) {
+    fs.mkdirSync(path.join(assets, 'textures'), { recursive: true });
+    for (const f of fs.readdirSync(texDir).filter((n) => n.endsWith('.jpg'))) {
+      const from = path.join(texDir, f);
+      const to = path.join(assets, 'textures', f);
+      // Copied again if the source changed; a stale copy would outlive an update.
+      if (!fs.existsSync(to) || fs.statSync(to).size !== fs.statSync(from).size) fs.copyFileSync(from, to);
+    }
+    textures = '../assets/textures/';
+  }
+
+  return { scenes, floaters, icon, fonts, badges, textures };
 }
 
 export async function writeRenderFolder(job: AdJob, plan: AdPlan, timeline: Timeline, dir: string) {
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
-  for (const f of ['index.html', 'ad.js', 'common3d.js', 'phone3d.js', 'world3d.js']) fs.copyFileSync(path.join(TEMPLATE, f), path.join(dir, f));
-  fs.mkdirSync(path.join(dir, 'three', 'addons'), { recursive: true });
+  for (const f of TEMPLATE_FILES) fs.copyFileSync(path.join(TEMPLATE, f), path.join(dir, f));
+  fs.mkdirSync(path.join(dir, 'three'), { recursive: true });
   for (const f of THREE_FILES) fs.copyFileSync(f, path.join(dir, 'three', path.basename(f)));
-  for (const f of THREE_ADDONS) fs.copyFileSync(f, path.join(dir, 'three', 'addons', path.basename(f)));
-  const { scenes, floaters, icon, fonts, badges } = await prepareAssets(job, plan, dir);
+  for (const f of THREE_ADDONS) {
+    const to = path.join(dir, 'three', 'addons', f);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.copyFileSync(path.join(THREE_PKG, 'examples', 'jsm', f), to);
+  }
+  const { scenes, floaters, icon, fonts, badges, textures } = await prepareAssets(job, plan, dir);
   const data = {
     fps: FPS,
     duration: timeline.duration,
@@ -243,6 +287,7 @@ export async function writeRenderFolder(job: AdJob, plan: AdPlan, timeline: Time
     cta: job.brief.cta,
     availability: job.brief.availability,
     badges,
+    textures,
     floaters,
     scenes: scenes.map((s, i) => ({ ...s, ...timeline.scenes[i]! })),
   };
