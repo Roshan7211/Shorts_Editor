@@ -1,0 +1,68 @@
+/*
+ * Shapes and light shared by the ad's 3D modules: the phone and the world.
+ */
+import * as THREE from 'three';
+
+export function roundedRect(w, h, r) {
+  const s = new THREE.Shape();
+  const x = -w / 2, y = -h / 2;
+  s.moveTo(x + r, y);
+  s.lineTo(x + w - r, y);
+  s.absarc(x + w - r, y + r, r, -Math.PI / 2, 0, false);
+  s.lineTo(x + w, y + h - r);
+  s.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2, false);
+  s.lineTo(x + r, y + h);
+  s.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI, false);
+  s.lineTo(x, y + r);
+  s.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5, false);
+  return s;
+}
+
+/** A flat rounded rectangle whose UVs span 0..1, so a texture fills it edge to edge. */
+export function roundedPlane(w, h, r) {
+  const g = new THREE.ShapeGeometry(roundedRect(w, h, r), 24);
+  const pos = g.attributes.position;
+  const uv = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    uv[i * 2] = pos.getX(i) / w + 0.5;
+    uv[i * 2 + 1] = pos.getY(i) / h + 0.5;
+  }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return g;
+}
+
+/** A rounded slab with softened edges: the body, and the camera plateau. */
+export function slab(w, h, r, depth, bevel) {
+  const g = new THREE.ExtrudeGeometry(roundedRect(w - bevel * 2, h - bevel * 2, Math.max(0.001, r - bevel)), {
+    depth: depth - bevel * 2,
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 10,
+    curveSegments: 36,
+  });
+  g.translate(0, 0, -(depth - bevel * 2) / 2);
+  return g;
+}
+
+/** A photo studio in a box: key light, strip lights for the edges, a warm kicker in the brand accent. */
+export function studio(renderer, accent) {
+  const env = new THREE.Scene();
+  env.add(new THREE.Mesh(new THREE.BoxGeometry(30, 30, 30), new THREE.MeshBasicMaterial({ color: 0x0c0d10, side: THREE.BackSide })));
+  const panel = (w, h, x, y, z, color, power) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }));
+    m.position.set(x, y, z);
+    m.lookAt(0, 0, 0);
+    env.add(m);
+  };
+  panel(9, 6, -6, 7, 8, '#ffffff', 7);     // big key, high front-left
+  panel(1.4, 14, 10, 0, 3, '#ffffff', 10);  // tall strip, right: the long highlight down the frame
+  panel(1.4, 14, -10, -1, -2, '#ffffff', 3.5); // rim from behind-left
+  panel(8, 2, 0, -8, 6, accent, 3);         // low kicker in the brand colour
+  panel(10, 10, 0, 2, -12, '#9fb4ff', 0.6); // faint cool fill from behind
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const map = pmrem.fromScene(env, 0.035).texture;
+  pmrem.dispose();
+  return map;
+}
+

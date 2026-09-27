@@ -1,5 +1,5 @@
 {
-  "name": "cartoon-shorts-generator",
+  "name": "marketing-ads",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -13,12 +13,9 @@
     "dev:web": "npm run dev --workspace web",
     "phone": "cloudflared tunnel --url http://127.0.0.1:5173",
     "doctor": "npm run doctor --workspace server",
-    "smoke": "npm run smoke --workspace server",
-    "smoke:puppet": "npm run smoke:puppet --workspace server",
-    "smoke:reel": "npm run smoke:reel --workspace server",
-    "smoke:flow": "npm run smoke:flow --workspace server",
-    "camera:check": "node server/scripts/camera-check.mjs",
-    "smoke:clip": "npm run smoke:clip --workspace server"
+    "typecheck": "npm run typecheck --workspace server && npm run build --workspace web",
+    "setup:marketing": "bash scripts/setup-marketing.sh",
+    "smoke:ad": "npm run smoke:ad --workspace server --"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

@@ -3,13 +3,10 @@ dist/
 .env
 .env.local
 
-# Generated media + local state
+# Ads: captures, previews and finished videos
 output/
-config/*.json
-!config/.gitkeep
-secrets/
 
-# Vendored binaries and models — ~300MB, reinstallable via `npm run doctor`
+# ffmpeg, Kokoro and the Python environment — installed by `npm run setup:marketing` and `npm run doctor`
 vendor/
 
 .DS_Store
