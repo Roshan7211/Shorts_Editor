@@ -8,17 +8,17 @@ import { fileURLToPath } from 'node:url';
 import { PATHS } from '../../server/src/config.js';
 
 /**
- * Posts a finished Short to the channel's own YouTube (and, once it is set up, Instagram) through the platforms'
- * official APIs. Run from server/:
+ * Uploads a finished Short to the channel's own YouTube through the Data API, scheduled or private. TikTok and
+ * Instagram are posted by hand from the folders queue.ts makes. Run from server/:
  *
  *   npx tsx ../shorts/kit/publish.ts dagen-h --private     uploaded as a private video, to check it before anyone sees it
- *   npx tsx ../shorts/kit/publish.ts dagen-h               scheduled for post.json's `publishAt` (UK time)
+ *   npx tsx ../shorts/kit/publish.ts dagen-h               scheduled for post.json's `schedule.youtube` (UK time)
  *   npx tsx ../shorts/kit/publish.ts dagen-h --now         public straight away
  *   npx tsx ../shorts/kit/publish.ts dagen-h --thumbnail   sets the cover frame on the video already posted
  *   npx tsx ../shorts/kit/publish.ts --login               signs in to YouTube again, and nothing else
  *
  * What is posted is output/shorts/<name>/<name>.mp4, with the words in shorts/<name>/post.json. Nothing goes public
- * unless post.json names a time to publish or `--now` is given. What was posted is written to
+ * unless post.json names a time to publish (queue.ts fills it in) or `--now` is given. What was posted is written to
  * output/shorts/<name>/published.json, and a platform already listed there is not posted to again.
  *
  * The keys live in ~/.silly-true-stories/, outside the project and git: youtube-client.json is the Google Cloud
@@ -30,9 +30,20 @@ const CLIENT = path.join(SECRETS, 'youtube-client.json');
 const TOKEN = path.join(SECRETS, 'youtube-token.json');
 const SCOPE = 'https://www.googleapis.com/auth/youtube.upload';
 
-interface Post {
-  /** UK time, "2026-10-18 18:00", when the post goes public. */
+export type Platform = 'tiktok' | 'youtube' | 'instagram';
+
+export interface Post {
+  /** The story's short name, used for the posting folders: "Dagen H". */
+  label?: string;
+  /**
+   * UK time, "2026-10-18 18:00", when it goes out on each platform, filled in by queue.ts; "posted" for one that was
+   * posted by hand before it was queued.
+   */
+  schedule?: Partial<Record<Platform, string>>;
+  /** The older single time, for YouTube; `schedule.youtube` wins. */
   publishAt?: string;
+  /** The comment to post and pin under the video on every platform. */
+  pinnedComment?: string;
   youtube: {
     title: string;
     description: string;
@@ -41,14 +52,15 @@ interface Post {
     category?: string;
     /** YouTube's "altered or synthetic content" answer; the checklist says Yes for our AI voice. */
     syntheticMedia?: boolean;
-    /** Not settable through the API: printed, to pin by hand. */
+    /** Not settable through the API: printed, to pin by hand. Falls back to the post's own. */
     pinnedComment?: string;
   };
+  tiktok?: { caption: string };
   instagram?: { caption: string };
 }
 
-interface YouTubePost { id: string; url: string; privacy: string; publishAt?: string; channel: string; at: string }
-interface Published {
+export interface YouTubePost { id: string; url: string; privacy: string; publishAt?: string; channel: string; at: string }
+export interface Published {
   youtube?: YouTubePost;
   /** Copies posted before an `--again`, newest last, so none is forgotten. */
   youtubeEarlier?: YouTubePost[];
@@ -62,11 +74,11 @@ const writePrivate = (file: string, data: unknown) => {
 /** "2026-10-18 18:00" on a UK clock, as an instant: London is GMT or BST depending on the date. */
 export function ukTime(when: string): Date {
   const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})$/.exec(when.trim());
-  if (!m) throw new Error(`publishAt "${when}" should look like "2026-10-18 18:00" (UK time)`);
+  if (!m) throw new Error(`The time "${when}" should look like "2026-10-18 18:00" (UK time)`);
   const [y, mo, d, h, mi] = m.slice(1).map(Number) as [number, number, number, number, number];
   const asUtc = Date.UTC(y, mo - 1, d, h, mi);
   const real = new Date(asUtc);
-  if (real.getUTCMonth() !== mo - 1 || real.getUTCDate() !== d || h > 23 || mi > 59) throw new Error(`publishAt "${when}" is not a real date and time`);
+  if (real.getUTCMonth() !== mo - 1 || real.getUTCDate() !== d || h > 23 || mi > 59) throw new Error(`The time "${when}" is not a real date and time`);
   // What a London clock reads at that UTC instant tells how far London is ahead of UTC then.
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
@@ -233,6 +245,7 @@ export async function publish(name: string, flags: string[]) {
   if (!fs.existsSync(source)) throw new Error(`No ${source}: write the post's title and captions there first`);
   if (!fs.existsSync(file)) throw new Error(`No video at ${file}: render it with make.ts first`);
   const post = JSON.parse(fs.readFileSync(source, 'utf8')) as Post;
+  const publishAt = post.schedule?.youtube ?? post.publishAt;
   const done = (fs.existsSync(record) ? JSON.parse(fs.readFileSync(record, 'utf8')) : {}) as Published;
 
   // Nothing goes public by accident: private on request, otherwise a time in post.json or an explicit --now.
@@ -240,12 +253,12 @@ export async function publish(name: string, flags: string[]) {
   let at: Date | undefined;
   if (!flags.includes('--private')) {
     if (flags.includes('--now')) privacy = 'public';
-    else if (post.publishAt) {
-      at = ukTime(post.publishAt);
-      if (at.getTime() < Date.now() + 15 * 60_000) throw new Error(`publishAt ${post.publishAt} is not at least 15 minutes ahead; change it, or use --now`);
-    } else throw new Error('post.json has no publishAt: add one, or pass --private to check it first, or --now to post it publicly at once');
+    else if (publishAt && publishAt !== 'posted') {
+      at = ukTime(publishAt);
+      if (at.getTime() < Date.now() + 15 * 60_000) throw new Error(`YouTube time ${publishAt} is not at least 15 minutes ahead; change it, or use --now`);
+    } else throw new Error('post.json has no YouTube time: run queue.ts to give it one, or pass --private to check it first, or --now to post it publicly at once');
   }
-  const when = at ? `scheduled for ${post.publishAt} UK time` : privacy === 'public' ? 'PUBLIC now' : 'private';
+  const when = at ? `scheduled for ${publishAt} UK time` : privacy === 'public' ? 'PUBLIC now' : 'private';
 
   if (done.youtube && !flags.includes('--again')) {
     console.log(`YouTube: already posted (${done.youtube.url}); --again posts another copy`);
@@ -262,9 +275,9 @@ export async function publish(name: string, flags: string[]) {
     console.log(`  done: ${done.youtube.url} on "${v.snippet.channelTitle}" (${v.status.privacyStatus}, ${v.status.uploadStatus})`);
     await setThumbnail(v.id, cover);
     console.log('  Studio: https://studio.youtube.com/video/' + v.id + '/edit');
-    if (post.youtube.pinnedComment) console.log(`  Pin this comment by hand (the API cannot pin):\n    ${post.youtube.pinnedComment}`);
+    const pin = post.youtube.pinnedComment ?? post.pinnedComment;
+    if (pin) console.log(`  Pin this comment by hand once it is live (the API cannot pin):\n    ${pin}`);
   }
-  if (post.instagram) console.log('Instagram: not set up yet');
 }
 
 // Run directly, or imported by make.ts for `--publish`.

@@ -60,7 +60,7 @@ function writeRenderFolder(dir: string) {
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(path.join(dir, 'three'), { recursive: true });
   for (const f of fs.readdirSync(SOURCE).filter((n) => n.endsWith('.js'))) fs.copyFileSync(path.join(SOURCE, f), path.join(dir, f));
-  for (const f of ['index.html', 'stage.js', 'narration.js', 'mascot.js']) fs.copyFileSync(path.join(HERE, f), path.join(dir, f));
+  for (const f of ['index.html', 'stage.js', 'narration.js', 'mascot.js', 'follow.js']) fs.copyFileSync(path.join(HERE, f), path.join(dir, f));
   fs.copyFileSync(path.join(TEMPLATE, 'common3d.js'), path.join(dir, 'common3d.js'));
   fs.copyFileSync(path.join(MODULES, 'cannon-es', 'dist', 'cannon-es.js'), path.join(dir, 'cannon-es.js'));
   for (const f of ['three.module.js', 'three.core.js']) fs.copyFileSync(path.join(MODULES, 'three', 'build', f), path.join(dir, 'three', f));
@@ -206,7 +206,9 @@ try {
     // is converted to video range and tagged BT.709 here, once, at high quality.
     await ffmpeg([
       '-i', video, '-i', sound, '-map', '0:v', '-map', '1:a',
-      '-vf', 'scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p',
+      // setparams as well as the flags below: without it the encoder takes the frames' unset primaries and transfer
+      // over the flags, and writes "unspecified" for both.
+      '-vf', 'scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709',
       // Capped at 12 Mbps, what the platforms recommend for 1080p: film grain would otherwise make the file several
       // times larger, for an upload the apps re-compress anyway.
       '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-maxrate', '12M', '-bufsize', '24M', '-profile:v', 'high', '-level:v', '4.1',

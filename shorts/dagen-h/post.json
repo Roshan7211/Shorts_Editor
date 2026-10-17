@@ -1,5 +1,11 @@
 {
- "publishAt": "2026-10-18 18:00",
+ "label": "Dagen H",
+ "schedule": {
+  "youtube": "2026-10-18 18:00",
+  "tiktok": "2026-10-18 11:00",
+  "instagram": "2026-10-18 18:00"
+ },
+ "pinnedComment": "Could your town switch sides of the road overnight? 🚗",
  "youtube": {
   "title": "Sweden switched sides of the road overnight 🇸🇪🚗",
   "description": "On Sunday 3 September 1967, every car in Sweden stopped at 4:50 in the morning, crossed to the other side of the road, and set off again at 5:00, now driving on the right. Most Swedes had voted against it. The government did it anyway, and crashes went down, because everyone drove so carefully.\n\nA new true story every day 🌍\n\n#shorts #history #sweden #truestory #funnyhistory",
@@ -13,10 +19,12 @@
    "1967"
   ],
   "category": "23",
-  "syntheticMedia": true,
-  "pinnedComment": "Could your town switch sides of the road overnight? 🚗"
+  "syntheticMedia": true
  },
  "instagram": {
   "caption": "In 1967, a whole country switched sides of the road in one morning 🇸🇪🚗 Most people had voted no. It happened anyway, and crashes went down.\n\nA new true story every day 🌍\n\n#history #sweden #truestory #funnyhistory #didyouknow"
+ },
+ "tiktok": {
+  "caption": "Sweden switched sides of the road overnight 🇸🇪🚗 In 1967 every car in the country stopped at 4:50am, crossed over, and set off on the right at 5:00. 83% had voted no. Could your town cope? 👇\n\n#history #sweden #truestory #funnyhistory #didyouknow"
  }
 }

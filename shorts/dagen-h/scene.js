@@ -25,6 +25,7 @@ import { createStage, finish } from './stage.js';
 import { clamp, eBack, prog, smooth } from './common3d.js';
 import { captions, timeline } from './narration.js';
 import { buildMascot } from './mascot.js';
+import { followButton, LENGTH as FOLLOW_LENGTH } from './follow.js';
 import { LINES, shown } from './script.js';
 import { VOICE } from './voice.js';
 import { LANE, ROAD, buildCar, buildVillage, card, cutout, lettering, roundRect } from './paper.js';
@@ -39,7 +40,9 @@ const mix = (a, b, p) => a.map((v, i) => lerp(v, b[i], p));
 const clock = timeline(VOICE, { lead: 0.15, gap: 0.26, pauses: { 0: 0.6, 1: 0.3, 2: 0.4, 3: 0.3, 4: 0.9, 5: 0.4, 6: 0.3, 7: 1.2, 8: 1.4, 9: 0.9, 10: 0.6, 11: 0.3 } });
 const { starts, C, E } = clock;
 const CREDIT = clock.end + 0.5;
-const DURATION = Math.ceil((CREDIT + 2.8) * 30) / 30;
+// The follow button comes up under the tagline once the joke has landed, and needs its full length after that.
+const FOLLOW_AT = CREDIT + 0.9;
+const DURATION = Math.ceil((FOLLOW_AT + FOLLOW_LENGTH) * 30) / 30;
 const CUT = [...starts.map((s, i) => (i ? s - 0.12 : 0)), CREDIT - 0.1];
 const shotAt = (t) => { let shot = 0; CUT.forEach((at, i) => { if (t >= at) shot = i; }); return shot; };
 
@@ -291,7 +294,8 @@ function onPage(object) {
   object.getWorldPosition(P).project(camera);
   return [(P.x * 0.5 + 0.5) * 1080, (-P.y * 0.5 + 0.5) * 1920];
 }
-const follow = paperCard({ left: '50%', top: '1420px', fontSize: '52px', transform: 'translateX(-50%) rotate(-1.5deg)' }, 'A new true story every day 🌍');
+const tagline = paperCard({ left: '50%', top: '1225px', fontSize: '46px', transform: 'translateX(-50%) rotate(-1.5deg)' }, 'A new true story every day 🌍');
+const follow = followButton(over, { top: 1345, font: FONT });
 
 /* -------------------------------------------------------------- the camera --- */
 
@@ -351,7 +355,7 @@ const sounds = [];
   // The post-credit beat.
   say(T.credit, 'whoosh', 0.16, { dur: 0.45 });
   say(T.credit + 0.25, 'boing', 0.26, { pitch: 1.3 });
-  say(T.credit + 1.2, 'chime', 0.18, { pitch: 1318.5 });
+  sounds.push(...follow.sounds(FOLLOW_AT));
 }
 
 /* ------------------------------------------------------------------ render --- */
@@ -497,8 +501,9 @@ function render(t) {
   else {
     // The post-credit beat: the Earth on the road, looking one way, then the other.
     const pop = eBack(prog(t, T.credit, T.credit + 0.35));
-    earth.position.set(0, 0.75 * pop, 1.2);
-    earth.scale.setScalar(Math.max(0.01, pop));
+    // Smaller and higher than the rest of the story's props, so the tagline and the follow button sit under its grin.
+    earth.position.set(0, 0.75 * pop + 0.27, 1.2);
+    earth.scale.setScalar(Math.max(0.01, pop * 0.8));
     earth.pose(t, { look: Math.sin((t - T.credit) * 3.2) > 0 ? -1 : 1, bounce: 0.3 });
     view = [0, 1.15, 5.6, 0, 0.95, 1.2, 34];
     frameLight(0, 1, 4);
@@ -526,7 +531,8 @@ function render(t) {
   calendar.style.opacity = String(shot === 11 ? clamp(prog(t, CUT[11], CUT[11] + 0.2)) : 0);
   calendar.innerHTML = t > T.years + 0.5 ? '1969' : t > T.years ? '1968' : '1967';
   credit.style.opacity = String(shot === 12 ? clamp(prog(t, T.credit + 0.2, T.credit + 0.4)) : 0);
-  follow.style.opacity = String(shot === 12 ? clamp(prog(t, T.credit + 0.6, T.credit + 0.8)) : 0);
+  tagline.style.opacity = String(shot === 12 ? clamp(prog(t, T.credit + 0.5, T.credit + 0.7)) : 0);
+  follow.update(t, shot === 12 ? FOLLOW_AT : Infinity);
   showCaption(t);
   composer.render();
 }
