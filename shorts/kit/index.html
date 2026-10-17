@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Short</title>
+<!--
+  The page every Short in shorts/<name>/ is drawn on. make.ts copies it next to
+  that Short's scene.js, which builds the picture and exposes render(t): a pure
+  function of t, called once per frame by headless Chrome and screenshotted.
+
+  Open it from a render folder with ?play to watch in real time, or ?t=6.4 for
+  one moment (Chrome needs --allow-file-access-from-files).
+-->
+<script type="importmap">{ "imports": { "three": "./three/three.module.js", "three/addons/": "./three/addons/", "cannon-es": "./cannon-es.js" } }</script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: #111; }
+#world { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+/* Words over the picture. Tall phones crop the sides and Shorts covers the top and the bottom fifth: text stays in the middle 840px, between 200 and 1500. */
+#over { position: absolute; inset: 0; font-family: "Arial Rounded MT Bold", "Helvetica Neue", sans-serif; color: #fff; pointer-events: none; }
+#over .line { position: absolute; left: 120px; right: 120px; text-align: center; font-weight: 700; text-shadow: 0 4px 18px rgba(0, 0, 0, .35); }
+</style>
+</head>
+<body>
+<canvas id="world" width="1080" height="1920"></canvas>
+<div id="over"></div>
+<!-- A scene that fails to load says why, for make.ts to print, instead of leaving it to guess. -->
+<script>window.addEventListener('error', (e) => { window.SCENE_ERROR = `${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno})`; });</script>
+<script type="module" src="scene.js"></script>
+</body>
+</html>

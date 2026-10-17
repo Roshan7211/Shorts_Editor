@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Silly True Stories banner</title>
+<!--
+  The YouTube banner, 2560x1440. Every device shows the middle 1546x423
+  (YouTube's safe area), so the Earth, the name and the line all sit inside
+  it; the rest is sunny yellow and soft clouds, for TVs and wide screens.
+  earth.png is the profile picture (output/shorts/silly-true-stories-profile.png).
+-->
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 2560px; height: 1440px; overflow: hidden; }
+  body { background: radial-gradient(ellipse 70% 60% at 50% 50%, #ffd84a 0%, #ffc21f 55%, #ffad14 100%); font-family: "Montserrat", "Arial Rounded MT Bold", sans-serif; position: relative; }
+  .cloud { position: absolute; background: rgba(255,255,255,.55); border-radius: 999px; filter: blur(2px); }
+  .safe { position: absolute; left: 507px; top: 508px; width: 1546px; height: 423px; display: flex; align-items: center; gap: 56px; padding: 0 30px; }
+  .earth { width: 380px; height: 380px; flex: none; background: url(earth.png) center / 100% 100%; -webkit-mask: radial-gradient(circle at 50% 48%, #000 60%, transparent 71%); mask: radial-gradient(circle at 50% 48%, #000 60%, transparent 71%); }
+  h1 { font-weight: 800; font-size: 118px; line-height: .95; color: #16264d; letter-spacing: -.02em; text-shadow: 0 6px 0 rgba(255,255,255,.55); }
+  p { margin-top: 18px; font-weight: 800; font-size: 44px; color: #16264d; opacity: .85; }
+  .chip { display: inline-block; margin-top: 16px; padding: 8px 28px 12px; border-radius: 40px; background: #16264d; color: #ffd84a; font-weight: 800; font-size: 38px; }
+</style>
+</head>
+<body>
+  <div class="cloud" style="left:120px;top:160px;width:420px;height:120px"></div>
+  <div class="cloud" style="left:340px;top:120px;width:260px;height:150px"></div>
+  <div class="cloud" style="left:2050px;top:230px;width:380px;height:110px"></div>
+  <div class="cloud" style="left:2210px;top:180px;width:220px;height:140px"></div>
+  <div class="cloud" style="left:200px;top:1150px;width:360px;height:100px"></div>
+  <div class="cloud" style="left:1980px;top:1120px;width:440px;height:120px"></div>
+  <div class="safe">
+    <div class="earth"></div>
+    <div>
+      <h1>SILLY TRUE<br>STORIES</h1>
+      <p>Funny true stories from around the world</p>
+      <span class="chip">New story every day</span>
+    </div>
+  </div>
+</body>
+</html>

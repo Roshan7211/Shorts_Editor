@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Bubble donut tower</title>
+<!--
+  A BubbleBaker ASMR Short: bubbles float down, pop into donuts, and the donuts
+  stack into a jiggling tower that a big bubble carries away. One seamless loop.
+
+  As in the ad template, `render(t)` is a pure function of t: headless Chrome
+  calls it once per frame and screenshots the result. Open this page from a
+  render folder with ?play to watch it in real time, or ?t=6.4 for one moment
+  (Chrome needs --allow-file-access-from-files to load three.js from disk).
+-->
+<script type="importmap">{ "imports": { "three": "./three/three.module.js", "three/addons/": "./three/addons/" } }</script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: #ffd9ea; }
+#world { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+/* Tall phones crop the sides and Shorts covers the bottom fifth: the mark stays in the middle, above the caption. */
+#mark { position: absolute; left: 0; right: 0; top: 1650px; text-align: center; font: 700 30px "Arial Rounded MT Bold", "Helvetica Neue", sans-serif;
+  letter-spacing: .04em; color: #ff6fa8; opacity: .8; text-shadow: 0 0 10px rgba(255, 255, 255, .9); }
+</style>
+</head>
+<body>
+<canvas id="world" width="1080" height="1920"></canvas>
+<div id="mark">BubbleBaker</div>
+<script type="module" src="scene.js"></script>
+</body>
+</html>
