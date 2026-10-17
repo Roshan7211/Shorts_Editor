@@ -21,10 +21,15 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import {
-  V, canvasTexture, clamp, col, eBack, mixCol, prog, rng, roundedRect, smooth, studio,
+  V, appIconSlab, canvasTexture, clamp, col, eBack, mixCol, prog, rng, smooth, studio,
 } from './common3d.js';
 import { SKY_MOODS, buildSky } from './sky-world.js';
 import { buildStudio, studioMoods } from './studio-world.js';
+import { buildMaths, mathsMoods } from './maths-world.js';
+import { buildTable, tableMoods } from './table-world.js';
+import { buildOffice, officeMoods } from './office-world.js';
+import { buildGallery, galleryMoods } from './gallery-world.js';
+import { buildStreet, streetMoods } from './street-world.js';
 import { tubeIcon } from './icons3d.js';
 
 const W = 1080, H = 1920, FOV = 35;
@@ -141,15 +146,19 @@ const pxToUnits = (px, depth) => (px / H) * 2 * depth * Math.tan((FOV * Math.PI)
 
 /**
  * One shot per scene — a start and an end framing — joined by quick eased
- * glides across the cuts, so the whole ad is one continuous camera move.
+ * glides across the cuts, so the whole ad is one continuous camera move. A
+ * shot may set how long its glide to the next takes, and a `lift`: how high
+ * the camera arcs on the way, to fly over what it is leaving; and `turn`:
+ * that it swings round on the way rather than sliding its gaze across, for a
+ * camera that faces one side of a street and then the other.
  */
 function cameraPath(scenes, shotFor) {
   const keys = [];
   scenes.forEach((s, i) => {
     const shot = shotFor(s, i);
-    const glide = i === scenes.length - 1 ? 0 : Math.min(0.55, (s.end - s.start) * 0.2);
+    const glide = i === scenes.length - 1 ? 0 : Math.min(shot.glide ?? 0.55, (s.end - s.start) * (shot.glide ? 0.3 : 0.2));
     keys.push({ t: s.start, ...shot.from });
-    keys.push({ t: s.end - glide, ...shot.to });
+    keys.push({ t: s.end - glide, ...shot.to, lift: shot.lift || 0, turn: Boolean(shot.turn) });
   });
   const pos = V(0, 0, 0), look = V(0, 0, 0);
   return (t) => {
@@ -158,6 +167,28 @@ function cameraPath(scenes, shotFor) {
     const a = keys[i], b = keys[i + 1] || a;
     const p = b.t > a.t ? smooth(clamp((t - a.t) / (b.t - a.t))) : 1;
     pos.lerpVectors(a.p, b.p, p);
+    if (a.lift) pos.y += Math.sin(Math.PI * p) * a.lift;
+    if (a.turn && p > 0 && p < 1) {
+      // Swing the gaze round by its heading, taking the way through whichever side the camera is moving to.
+      const da = a.l.clone().sub(a.p), db = b.l.clone().sub(b.p);
+      const ha = Math.atan2(da.x, da.z), hb0 = Math.atan2(db.x, db.z);
+      const ahead = Math.atan2(b.p.x - a.p.x, b.p.z - a.p.z);
+      let hb = hb0;
+      while (hb - ha > Math.PI) hb -= 2 * Math.PI;
+      while (hb - ha < -Math.PI) hb += 2 * Math.PI;
+      // Half a turn could go either way: go the way the camera is travelling.
+      if (Math.abs(Math.abs(hb - ha) - Math.PI) < 0.35) {
+        const mid = ha + (hb - ha) / 2;
+        const off = Math.cos(mid - ahead);
+        if (off < 0) hb += hb > ha ? -2 * Math.PI : 2 * Math.PI;
+      }
+      const h = ha + (hb - ha) * p;
+      const la = Math.hypot(da.x, da.z), lb = Math.hypot(db.x, db.z);
+      const flat = la + (lb - la) * p;
+      const pitch = Math.atan2(da.y, la) + (Math.atan2(db.y, lb) - Math.atan2(da.y, la)) * p;
+      look.set(pos.x + Math.sin(h) * flat, pos.y + Math.tan(pitch) * flat, pos.z + Math.cos(h) * flat);
+      return { pos, look };
+    }
     look.lerpVectors(a.l, b.l, p);
     return { pos, look };
   };
@@ -211,12 +242,12 @@ export async function createWorld(canvas, AD, { icons, layout }) {
         im.src = AD.icon;
       })
     : null;
-  const ctx = { scene, P, rand: rng(theme.seed), theme, scenes, camera, logo, renderer, hud, icons };
+  const ctx = { scene, P, rand: rng(theme.seed), theme, scenes, camera, logo, name: AD.name, renderer, hud, icons };
 
-  const moods = moodBlender(scenes, theme.world === 'sky' ? SKY_MOODS : studioMoods(P));
+  const moods = moodBlender(scenes, { sky: () => SKY_MOODS, maths: mathsMoods, table: tableMoods, office: officeMoods, gallery: galleryMoods, street: streetMoods }[theme.world]?.(P) ?? studioMoods(P));
   ctx.moodAt = moods;
   ctx.textures = AD.textures;
-  const world = theme.world === 'sky' ? await buildSky(ctx) : buildStudio(ctx);
+  const world = await ({ sky: buildSky, maths: buildMaths, table: buildTable, office: buildOffice, gallery: buildGallery, street: buildStreet }[theme.world] ?? buildStudio)(ctx);
   const path = cameraPath(scenes, world.shotFor || ((s) => world.shots[s.kind] || world.shots.hero));
 
   // Props: glossy material shared by the tiles; the line icons are white.
@@ -263,24 +294,12 @@ export async function createWorld(canvas, AD, { icons, layout }) {
         props.push({ g, home: g.position.clone(), scene: s, index: i, delay: 1.1 + n * 0.28, kind: 'tile', n, size, shadow: dropShadow(size) });
       });
     }
-    if (s.kind === 'end') {
+    // A world may keep the end card's icon off: when what stands there is the brand already.
+    if (s.kind === 'end' && !world.noEndIcon) {
       const spot = layout.endIcon;
       const size = pxToUnits(spot.size, DEPTH);
       const g = new THREE.Group();
-      // An app icon as a solid slab: the artwork on its face, and its sides
-      // in the artwork's own edge colour, so nothing white shows around it.
-      const faceTex = logo ? new THREE.CanvasTexture(logo) : canvasTexture(512, 512, (g2, w) => {
-        g2.fillStyle = P.primary; g2.fillRect(0, 0, w, w);
-        g2.fillStyle = '#fff'; g2.font = `700 300px ${getComputedStyle(document.body).fontFamily}`;
-        g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText(AD.name.slice(0, 1), w / 2, w / 2 + 20);
-      });
-      faceTex.colorSpace = THREE.SRGBColorSpace;
-      faceTex.anisotropy = 8;
-      const edge = logo ? edgeColour(logo) : col(P.primary);
-      const face = new THREE.MeshPhysicalMaterial({ map: faceTex, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.04, envMap, envMapIntensity: 0.7 });
-      const side = new THREE.MeshPhysicalMaterial({ color: edge.clone().multiplyScalar(0.82), roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08, envMap, envMapIntensity: 1 });
-      // iOS icons round their corners at about 22.5% of the side.
-      g.add(new THREE.Mesh(iconSlab(size, size * 0.225, size * 0.16, size * 0.035), [face, side]));
+      g.add(appIconSlab(logo, size, P.primary, AD.name, envMap));
       g.position.copy(screenToCamera(spot.x, spot.y, DEPTH));
       hud.add(g);
       props.push({ g, home: g.position.clone(), scene: s, index: i, delay: 0.2, kind: 'icon', size, shadow: dropShadow(size) });
@@ -296,9 +315,14 @@ export async function createWorld(canvas, AD, { icons, layout }) {
   gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.5, thickness: 1.5, scale: 1.0, samples: 12 });
   composer.addPass(gtao);
   const bokeh = new BokehPass(scene, camera, { focus: 8, aperture: 0.001, maxblur: 0.006 });
+  // A world may ask for a wider lens than the rest: how soft the far background can get.
+  if (world.lens?.maxblur) bokeh.uniforms.maxblur.value = world.lens.maxblur;
   composer.addPass(bokeh);
   // Only real highlights glow: white cotton in sunlight must stay white, not haloed.
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.12, 0.4, 1.35));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.12, 0.4, 1.35);
+  // ...unless the world is made of light, and says how much of it should.
+  Object.assign(bloom, world.lens?.bloom);
+  composer.addPass(bloom);
   composer.addPass(new ShaderPass(GradeShader));
   composer.addPass(new OutputPass());
 
@@ -319,7 +343,7 @@ export async function createWorld(canvas, AD, { icons, layout }) {
     // Focus on what the shot is looking at; aperture by the kind of shot.
     const current = scenes.find((sc) => t < sc.end) ?? scenes[scenes.length - 1];
     bokeh.uniforms.focus.value = camera.position.distanceTo(look);
-    bokeh.uniforms.aperture.value = APERTURE[current.kind] ?? 0.0015;
+    bokeh.uniforms.aperture.value = world.lens?.aperture?.[current.kind] ?? APERTURE[current.kind] ?? 0.0015;
 
     for (const p of props) {
       const s = p.scene;
@@ -354,43 +378,6 @@ export async function createWorld(canvas, AD, { icons, layout }) {
     renderer.autoClear = true;
   }
 
-  return { render };
-}
-
-/**
- * A rounded slab whose front face carries a texture edge to edge (0..1 UVs
- * across the face) and whose bevelled sides take the second material.
- */
-function iconSlab(size, radius, depth, bevel) {
-  const inner = size - bevel * 2;
-  const g = new THREE.ExtrudeGeometry(roundedRect(inner, inner, Math.max(0.001, radius - bevel)), { depth: depth - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 8, curveSegments: 40 });
-  g.translate(0, 0, -(depth - bevel * 2) / 2);
-  // Group 0 is the two caps: map their UVs across the face.
-  const pos = g.attributes.position, uv = g.attributes.uv;
-  const cap = g.groups[0];
-  for (let i = cap.start; i < cap.start + cap.count; i++) {
-    const v = g.index ? g.index.getX(i) : i;
-    uv.setXY(v, pos.getX(v) / inner + 0.5, pos.getY(v) / inner + 0.5);
-  }
-  uv.needsUpdate = true;
-  return g;
-}
-
-/** The average colour around an image's border: what an icon's sides should be. */
-function edgeColour(img) {
-  const c = document.createElement('canvas');
-  c.width = c.height = 32;
-  const g = c.getContext('2d');
-  g.drawImage(img, 0, 0, 32, 32);
-  const d = g.getImageData(0, 0, 32, 32).data;
-  let r = 0, gr = 0, b = 0, n = 0;
-  for (let y = 0; y < 32; y++) {
-    for (let x = 0; x < 32; x++) {
-      if (x > 2 && x < 29 && y > 2 && y < 29) continue;
-      const k = (y * 32 + x) * 4;
-      if (d[k + 3] < 128) continue;
-      r += d[k]; gr += d[k + 1]; b += d[k + 2]; n++;
-    }
-  }
-  return n ? new THREE.Color().setRGB(r / n / 255, gr / n / 255, b / n / 255, THREE.SRGBColorSpace) : new THREE.Color('#888888');
+  // Moments of the world's own, for the soundtrack to play: see AdEvents.
+  return { render, events: world.events };
 }

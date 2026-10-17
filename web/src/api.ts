@@ -7,11 +7,11 @@ export type AdStage =
 export type AdSceneKind = 'hero' | 'statement' | 'carousel' | 'wall' | 'device' | 'features' | 'icons' | 'end';
 export type AdMoodName = 'clear' | 'overcast' | 'rain' | 'golden' | 'night';
 export interface AdTheme {
-  world: 'sky' | 'studio';
+  world: 'sky' | 'studio' | 'maths' | 'table' | 'office' | 'gallery' | 'street';
   seed: number;
   props: string[];
 }
-export type AdMood = 'luxe' | 'desi' | 'upbeat' | 'calm' | 'none';
+export type AdMood = 'auto' | 'luxe' | 'desi' | 'upbeat' | 'calm' | 'pulse' | 'cafe' | 'gallery' | 'lofi' | 'none';
 export type AdTypography = 'elegant' | 'modern' | 'bold';
 
 export interface AdImage {

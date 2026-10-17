@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>App Store preview</title>
+<!-- three.js is copied next to the page only when the recording is shown in a 3D phone. -->
+<script type="importmap">{ "imports": { "three": "./three/three.module.js" } }</script>
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #000; }
+  #stage { position: relative; overflow: hidden; }
+  #bg { position: absolute; inset: 0; }
+  .caption {
+    position: absolute; left: 0; right: 0; text-align: center;
+    perspective: 900px; perspective-origin: 50% 40%;
+    font-family: Display, system-ui, sans-serif;
+  }
+  .eyebrow { display: inline-block; font-weight: 600; text-transform: uppercase; white-space: nowrap; }
+  .rule { position: relative; margin: 0 auto; }
+  .rule .dash { position: absolute; top: 50%; height: 0; border-top-style: dashed; }
+  .rule .bead { position: absolute; left: 50%; top: 50%; border-radius: 50%; transform: translate(-50%, -50%); }
+  .headline { font-weight: 650; font-variation-settings: 'wght' 650; }
+  .word { display: inline-block; transform-origin: 50% 100%; backface-visibility: hidden; white-space: pre; }
+  .accent { position: relative; }
+  .accent .seam {
+    position: absolute; left: 4%; bottom: -0.02em; height: 0.075em; border-radius: 1em;
+  }
+  .card {
+    position: absolute; overflow: hidden; transform-origin: 50% 50%;
+    backface-visibility: hidden; will-change: transform; background: #e7d0ae;
+  }
+  .card .zoom { position: absolute; inset: 0; will-change: transform; }
+  .card img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .card .status { position: absolute; left: 0; right: 0; top: 0; pointer-events: none; }
+  .card .home { position: absolute; left: 50%; transform: translateX(-50%); }
+  .card .sheen { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; }
+  .card .edge { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; }
+  #phone { position: absolute; inset: 0; z-index: 5; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="bg"></canvas></div>
+<script src="preview-data.js"></script>
+<script src="preview.js"></script>
+</body>
+</html>

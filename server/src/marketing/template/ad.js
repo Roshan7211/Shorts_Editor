@@ -61,8 +61,16 @@
   }
   const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-  /** Headline + accent as two lines of animatable words. */
-  function headline(parent, scene, cls, top, size) {
+  /**
+   * How wide anything to be read may be. The frame is 1080, but a phone taller than 9:16 shows a 9:16
+   * video with its sides cropped — about 886px of it on a 9:19.5 screen — so text keeps well inside that.
+   */
+  const SAFE = 840;
+  /** The highest anything to be read may start: the apps put their own tabs and search across the top. */
+  const TOP = 240;
+
+  /** Headline + accent as two lines of animatable words, shrunk until no line is wider than `max`. */
+  function headline(parent, scene, cls, top, size, max = SAFE, icon = null) {
     const box = el('div', 'center headline ' + (cls || ''), parent);
     box.style.top = top + 'px';
     const lines = [];
@@ -71,6 +79,8 @@
       if (!text) continue;
       const line = el('div', '', box);
       line.style.whiteSpace = 'nowrap';
+      // A product's icon before its name, as the store lists it.
+      if (icon && !lines.length) words.push(el('span', 'word', line, `<img class="name-icon" src="${icon}" alt="">`));
       lines.push(line);
       for (const w of text.split(' ')) {
         const span = el('span', 'word ' + extra, line, esc(w));
@@ -82,7 +92,7 @@
     fitters.push(() => {
       let s = size;
       box.style.setProperty('--hsize', s + 'px');
-      while (s > 40 && lines.some((l) => textWidth(l) > 960)) {
+      while (s > 40 && lines.some((l) => textWidth(l) > max)) {
         s -= 4;
         box.style.setProperty('--hsize', s + 'px');
       }
@@ -102,7 +112,7 @@
   }
 
   /** Keeps a line of small caps on one line by shrinking it, never by wrapping or clipping. */
-  function fitLine(e, max = 960) {
+  function fitLine(e, max = SAFE) {
     fitters.push(() => {
       e.style.whiteSpace = 'nowrap';
       let size = parseFloat(getComputedStyle(e).fontSize);
@@ -205,8 +215,8 @@
         : `<div class="icon monogram"><span class="mono">${esc(AD.name.slice(0, 1))}</span><div class="shine"></div></div>`;
     }
     const eyebrow = el('div', 'center eyebrow', layer, esc(s.eyebrow));
-    eyebrow.style.top = '190px';
-    const head = headline(layer, s, '', 268, 104);
+    eyebrow.style.top = TOP + 10 + 'px';
+    const head = headline(layer, s, '', TOP + 86, 104);
     const sub = el('div', 'center sub', layer, esc(s.sub));
     below(sub, head.box, 26);
     fitLine(eyebrow);
@@ -331,7 +341,7 @@
     el('div', 'fog', layer);
     const panel = el('div', 'panel', layer);
     const eyebrow = el('div', 'eyebrow', panel, esc(s.eyebrow));
-    fitLine(eyebrow, 820);
+    fitLine(eyebrow, 720);
     const hbox = el('div', '', panel);
     const head = headline(hbox, s, '', 0, 88);
     head.box.style.position = 'relative';
@@ -488,9 +498,9 @@
       phone3d = window.Phone3D.createPhone(canvas, { accent: P.accent });
       if (!phone3d) canvas.remove();
     }
-    const head = headline(layer, s, '', 150, 92);
+    const head = headline(layer, s, '', TOP, 80);
     const sub = el('div', 'center sub', layer, esc(s.sub));
-    below(sub, head.box, 22);
+    below(sub, head.box, 18);
     if (!phone3d) return buildCssDevice(s, i, layer, head, sub, D);
 
     // Each screen holds for a while, then the next swipes in over it. A
@@ -570,7 +580,8 @@
         rx: lerp(28, 7, land) - turn * 4,
         ry: lerp(-75, -20, land) + Math.sin(lt * 1.1) * 5 * prog(lt, 1.0, 1.8) + turn * 26,
         rz: lerp(-10, -2, land),
-        y: (1 - land) * 160 + Math.sin(lt * 1.6) * 8,
+        // A little below the middle: the headline above it starts lower than the apps' own top bar.
+        y: 60 + (1 - land) * 160 + Math.sin(lt * 1.6) * 8,
         scale: 0.97 + 0.05 * turn,
       };
       floor.style.opacity = 0.8 * land;
@@ -646,7 +657,7 @@
     } else {
       el('div', 'layer bg-dark', layer);
     }
-    const head = headline(layer, s, '', 150, 90);
+    const head = headline(layer, s, '', TOP, 90);
     const sub = el('div', 'center sub', layer, esc(s.sub));
     const pills = s.pills.slice(0, 3);
     // Fewer pills leave more room: the stack moves down to stay centred in what's left.
@@ -730,28 +741,39 @@
     const floaters = world ? [] : (AD.floaters || []).slice(0, spots.length).map((src) => el('div', 'floater', persp, `<img src="${src}">`));
     if (!world) el('div', 'glow', layer);
     const rig = el('div', 'icon-rig', layer);
+    rig.style.top = 420 - END_LIFT + 'px';
     // With a world, the app icon is a 3D object there, lined up with this spot.
     if (world) rig.style.visibility = 'hidden';
     rig.innerHTML = AD.icon
       ? `<div class="icon"><img src="${AD.icon}"><div class="shine"></div></div>`
       : `<div class="icon monogram"><span class="mono">${esc(AD.name.slice(0, 1))}</span><div class="shine"></div></div>`;
     const shine = rig.querySelector('.shine');
-    const title = headline(layer, { headline: s.headline || AD.name, accent: '' }, '', 900, 124);
+    // Narrower than a headline: the apps put their own buttons down the right-hand edge at this height.
+    const title = headline(layer, { headline: s.headline || AD.name, accent: '' }, '', 900 - END_LIFT, 124, 800);
     // Gold on a golden sky disappears; over the world the name is white.
     if (!world) title.box.querySelectorAll('.word').forEach((w) => w.classList.add('gold'));
     const tag = el('div', 'center eyebrow', layer, esc(s.sub));
-    tag.style.top = '1075px';
+    tag.style.top = 1075 - END_LIFT + 'px';
+    // As narrow as the name above it, for the same reason.
+    fitLine(tag, 800);
     tag.style.fontSize = '30px';
     tag.style.letterSpacing = '.3em';
     const cta = el('div', 'cta', layer, `<span>${esc(AD.cta)}</span><div class="sweep"></div>`);
+    cta.style.top = 1250 - END_LIFT + 'px';
     const sweep = cta.querySelector('.sweep');
     // The stores' own badges where the app is on them; otherwise the words.
+    // The stores' own badges where the app is on them, and the website by
+    // name beneath them; with neither, the words of the brief.
     const badges = AD.badges || [];
+    // An availability that begins with an asterisk is small print for the button above it, and is shown whole.
+    const smallPrint = /^\s*\*/.test(AD.availability || '');
     const stores = badges.length
       ? el('div', 'badges', layer, badges.map((b) => `<img src="${b.src}" style="height:${b.height}px" alt="">`).join(''))
-      : el('div', 'center sub', layer, esc(AD.availability));
-    stores.style.top = badges.length ? '1410px' : '1418px';
-    if (!badges.length) stores.style.fontSize = '30px';
+      : el('div', 'center sub', layer, esc(AD.website && !smallPrint ? AD.website : AD.availability));
+    stores.style.top = (badges.length ? 1410 : 1418) - END_LIFT + 'px';
+    if (!badges.length) stores.style.fontSize = AD.website && !smallPrint ? '40px' : '30px';
+    const site = badges.length && AD.website ? el('div', 'center site', layer, esc(AD.website)) : null;
+    if (site) site.style.top = `${1410 - END_LIFT + Math.max(...badges.map((b) => b.height)) + 34}px`;
     events.chimes.push(s.start + 1.5);
 
     return (t) => {
@@ -783,6 +805,7 @@
       cta.style.transform = `translateX(-50%) perspective(900px) rotateX(${(1 - cp) * 60}deg) scale(${(0.7 + 0.3 * cp) * pulse})`;
       sweep.style.backgroundPosition = `${lerp(130, -30, prog(lt, 2.4, 3.2))}% 0`;
       fadeUp(stores, lt, 1.9, 0.6, 16);
+      if (site) fadeUp(site, lt, 2.15, 0.6, 16);
     };
   }
 
@@ -791,9 +814,11 @@
   function buildStatement(s, i) {
     const layer = el('div', 'layer statement', root);
     const eyebrow = el('div', 'center eyebrow', layer, esc(s.eyebrow));
-    eyebrow.style.top = '210px';
+    eyebrow.style.top = TOP + 10 + 'px';
     fitLine(eyebrow);
-    const head = headline(layer, s, '', 290, 124);
+    // A square picture among a statement's is the icon of what it names.
+    const icon = s.images.find((im) => im.w && im.w === im.h);
+    const head = headline(layer, s, '', TOP + 86, 124, SAFE, icon ? icon.src : null);
     const sub = el('div', 'center sub', layer, esc(s.sub));
     below(sub, head.box, 30);
     const D = s.end - s.start;
@@ -813,15 +838,22 @@
   }
 
   /* ------------------------------------------------------------ icons --- */
+  /**
+   * TikTok, Reels and Shorts lay their own caption and buttons over about the
+   * bottom quarter of the frame. The end card sits this much higher than the
+   * middle, so its button and store badge are clear of them.
+   */
+  const END_LIFT = 100;
+
   /** Where the icons scene puts each feature's tile; the world lines its 3D tiles up with it. */
   const LAYOUT = {
     iconRow: (n, count) => ({ x: 250, y: 1010 + (n - (Math.min(count, 3) - 1) / 2) * 300, size: 230 }),
-    endIcon: { x: 540, y: 610, size: 380 },
+    endIcon: { x: 540, y: 610 - END_LIFT, size: 380 },
   };
 
   function buildIcons(s, i) {
     const layer = el('div', 'layer', root);
-    const head = headline(layer, s, '', 150, 90);
+    const head = headline(layer, s, '', TOP, 90);
     const sub = el('div', 'center sub', layer, esc(s.sub));
     below(sub, head.box, 22);
     const pills = s.pills.slice(0, 3);
@@ -909,6 +941,8 @@
         $('stage').insertBefore(canvas, $('shade'));
         world = await createWorld(canvas, AD, { icons: ICONS, layout: LAYOUT });
         if (!world) canvas.remove();
+        // What the world wants heard: something landing, a shutter, a climb.
+        for (const [kind, times] of Object.entries((world && world.events) || {})) events[kind] = (events[kind] || []).concat(times);
       } catch (err) {
         console.warn('3D world unavailable, using flat backgrounds:', err);
         world = null;

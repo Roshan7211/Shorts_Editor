@@ -23,7 +23,19 @@ export const SCREEN_W = 720, SCREEN_H = 1560;
  * draw into it, then call draw(pose) — or null when WebGL is unavailable, in
  * which case the scene keeps its CSS phone.
  */
-export function createPhone(canvas, { accent = '#D3A426', frame = '#8E9094' } = {}) {
+export function createPhone(
+  canvas,
+  {
+    accent = '#D3A426',
+    frame = '#8E9094',
+    /** Display inset, in the units above. The default suits the ads; a current iPhone's is about 0.012. */
+    bezel = BEZEL,
+    /** Higher reads as brushed titanium rather than a mirror: the frame shows its colour, not the room. */
+    metalRoughness = 0.26,
+    /** How strongly the frame reflects the studio. */
+    metalShine = 1,
+  } = {},
+) {
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
@@ -46,7 +58,9 @@ export function createPhone(canvas, { accent = '#D3A426', frame = '#8E9094' } = 
   const phone = new THREE.Group();
   scene.add(phone);
 
-  const titanium = new THREE.MeshPhysicalMaterial({ color: frame, metalness: 1, roughness: 0.26, clearcoat: 0.4, clearcoatRoughness: 0.2 });
+  const titanium = new THREE.MeshPhysicalMaterial({
+    color: frame, metalness: 1, roughness: metalRoughness, clearcoat: 0.4, clearcoatRoughness: 0.2, envMapIntensity: metalShine,
+  });
   const backGlass = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(frame).multiplyScalar(0.55), metalness: 0.1, roughness: 0.55, clearcoat: 1, clearcoatRoughness: 0.12 });
   phone.add(new THREE.Mesh(slab(W, H, R, D, 0.018), [backGlass, titanium]));
 
@@ -65,7 +79,7 @@ export function createPhone(canvas, { accent = '#D3A426', frame = '#8E9094' } = 
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
   const display = new THREE.Mesh(
-    roundedPlane(W - BEZEL * 2, H - BEZEL * 2, R - BEZEL * 0.8),
+    roundedPlane(W - bezel * 2, H - bezel * 2, R - bezel * 0.8),
     new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }),
   );
   display.position.z = front + 0.0012;
@@ -113,6 +127,12 @@ export function createPhone(canvas, { accent = '#D3A426', frame = '#8E9094' } = 
   const toRad = Math.PI / 180;
   return {
     screen: screenCanvas,
+    /** For adding to the shot: things parented to `group` move with the phone. */
+    scene,
+    group: phone,
+    camera,
+    /** The display's size and its surface, in the phone's own units. */
+    display: { width: W - bezel * 2, height: H - bezel * 2, z: front + 0.0012 },
     /**
      * rx/ry/rz in degrees, as the CSS phone used them; y in pixels of the
      * 1920-tall frame (positive is down); scale 1 is the resting size.

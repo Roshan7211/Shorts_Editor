@@ -4,7 +4,7 @@ import { WORDS_PER_SECOND } from './prompts.js';
 import { draftPlan, sanitisePlan } from './plan.js';
 import { scanProject } from './scan.js';
 import {
-  AD_MOODS, AD_VOICES, buildTimeline, isKokoroAvailable, scoreAd, voiceScenes, type VoiceLine,
+  AD_MOODS, AD_VOICES, buildTimeline, isKokoroAvailable, moodFor, scoreAd, voiceScenes, type VoiceLine,
 } from './audio.js';
 import {
   muxAd, mixVoiceOnly, openAd, readEvents, renderFrames, renderStills, writeRenderFolder,
@@ -42,7 +42,7 @@ export function defaultBrief(): AdBrief {
     // One of the tab's length choices, so a new ad shows which one it is on.
     seconds: 20,
     voice: isKokoroAvailable() ? 'af_heart' : 'none',
-    mood: 'luxe',
+    mood: 'auto',
     excluded: [],
   };
 }
@@ -133,6 +133,10 @@ export function planAd(id: string): AdJob {
   return setAdStage(job, job.video ? 'ready' : 'planned', `Storyboard drafted: ${job.plan.scenes.length} scenes.`);
 }
 
+/** What the soundtrack is written from: the world's seed, or for an ad without one, its id. */
+const adSeed = (job: AdJob) =>
+  job.plan?.theme?.seed ?? [...job.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+
 const clipSeconds = (job: AdJob) => (n: number) => job.profile.images.find((i) => i.n === n)?.seconds;
 
 /** Lines are estimated from word count, so a preview needs no voice synthesis. */
@@ -205,7 +209,7 @@ async function runRender(start: AdJob) {
       // A soundtrack that fails costs the music, not the render: the voice is mixed alone below.
       const scoring = (job.brief.mood === 'none' && !lines.length
         ? Promise.resolve(null)
-        : scoreAd({ timeline, scenes: plan.scenes, mood: job.brief.mood, events, dir: adPath(id, 'audio') })
+        : scoreAd({ timeline, scenes: plan.scenes, mood: moodFor(job.brief.mood, plan), seed: adSeed(job), events, dir: adPath(id, 'audio') })
       ).catch((err: unknown) => {
         musicError = err instanceof Error ? err.message.split('\n')[0]!.slice(0, 120) : String(err);
         return null;

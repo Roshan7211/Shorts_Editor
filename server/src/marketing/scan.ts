@@ -21,6 +21,8 @@ const SKIP_DIRS = new Set([
   'test', 'tests', '__tests__', 'goldens', 'failures', 'fixtures', '__snapshots__', 'e2e',
 ]);
 
+/** Build output the Finder duplicated: "out 2", "build copy". */
+const DUPLICATED_BUILD = /^(out|build|dist)( \d+| copy.*)$/i;
 const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp']);
 const FONT_EXT = new Set(['.ttf', '.otf']);
 /** Launcher art, sprites and UI chrome — real pictures of the product never look like this. */
@@ -64,7 +66,7 @@ function walk(root: string): Walked {
       seen += 1;
       const full = path.join(dir, e.name);
       if (e.isDirectory()) {
-        if (e.name.startsWith('.') || SKIP_DIRS.has(e.name) || e.name.endsWith('-venv')) continue;
+        if (e.name.startsWith('.') || SKIP_DIRS.has(e.name) || DUPLICATED_BUILD.test(e.name) || e.name.endsWith('-venv')) continue;
         if (depth < MAX_DEPTH) stack.push({ dir: full, depth: depth + 1 });
         continue;
       }
@@ -439,13 +441,20 @@ export function scanProject(folder: string, extraFolders: string[] = []): AdProf
   // apps ship the same picture as full/thumb or @1x/@2x/@3x.
   const byName = new Map<string, { file: string; width: number; height: number; bytes: number }>();
   const perFolder = new Map<string, number>();
-  for (const file of walked.images) {
+  // Identical copies anywhere in the project count once — Capacitor, for one,
+  // copies the whole website into the Android and iOS projects. The shortest
+  // path wins: public/x.png over android/app/src/main/assets/public/x.png.
+  const copies = new Set<string>();
+  for (const file of [...walked.images].sort((a, b) => a.length - b.length)) {
     const rel = path.relative(root, file);
     if (NOT_A_PICTURE.test(path.basename(file)) || /appiconset|mipmap|drawable-/.test(rel)) continue;
     const size = imageSize(file);
     if (!size || Math.min(size.width, size.height) < 360) continue;
     const bytes = fs.statSync(file).size;
     if (bytes < 12_000) continue;
+    const copyKey = `${path.basename(file).toLowerCase()}:${bytes}`;
+    if (copies.has(copyKey)) continue;
+    copies.add(copyKey);
     const folderKey = path.dirname(rel.startsWith('..') ? file : rel);
     perFolder.set(folderKey, (perFolder.get(folderKey) ?? 0) + 1);
     const key = path.basename(file).replace(/(@\dx)?\.(png|jpe?g|webp)$/i, '').toLowerCase() + ':' + path.dirname(path.dirname(rel));

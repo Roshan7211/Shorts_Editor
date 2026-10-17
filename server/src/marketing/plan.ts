@@ -98,8 +98,8 @@ function guardPalette(p: Partial<AdPalette>, fallback?: AdPalette): AdPalette {
 
 const KINDS: AdSceneKind[] = ['hero', 'statement', 'carousel', 'wall', 'device', 'features', 'icons', 'end'];
 const MOODS: AdMoodName[] = ['clear', 'overcast', 'rain', 'golden', 'night'];
-const WORLDS: AdTheme['world'][] = ['sky', 'studio'];
-const PROPS = ['clothesline'];
+const WORLDS: AdTheme['world'][] = ['sky', 'studio', 'maths', 'table', 'office', 'gallery', 'street'];
+const PROPS = ['clothesline', 'uk'];
 
 /** Tidy text to at most `max` characters, cutting at a word boundary rather than mid-word. */
 export const clip = (v: unknown, max: number) => {
@@ -163,17 +163,27 @@ function directives(brief: string) {
 
 /**
  * The world an ad is set in, from what the app says about itself. A weather or
- * outdoor app gets a real sky; anything else gets a studio of glossy shapes in
- * its own colours. The seed is new with every draft, so a redraft is a new
+ * outdoor app gets a real sky; a maths app a graph-paper night where a sum is
+ * worked out in 3D; an app about shared money a table after dinner; a company
+ * selling its services its own office wall; anything else a studio of glossy
+ * shapes in its own colours. The seed is new with every draft, so a redraft is a new
  * layout, and two ads for similar apps never share one.
  */
 export function pickTheme(profile: AdProfile, brief: AdBrief): AdTheme {
   const text = `${profile.name} ${profile.description} ${profile.notes.slice(0, 4000)} ${brief.text}`.toLowerCase();
   const sky = /\b(weather|forecast|rain|sunny|sunshine|laundry|washing|outdoors?|garden\w*|umbrella|climate|drying|wind|hiking|picnic|beach)\b/;
+  const maths = /\b(maths?|mathematics|algebra|calculus|equations?|arithmetic|geometry|trigonometry)\b/;
+  // A company that sells its services, not an app: its ad is set in its own office.
+  const company = /\b(it (development|services) company|development company|software (company|house|studio)|web (design|development) (agency|company|studio)|digital agency|engineering studio)\b/;
+  const money = /\b(split(ting)? (the )?(bills?|expenses?|costs?)|expense split\w*|shared (expenses?|money|bills?)|who owes|settle up|iou)\b/;
   return {
-    world: sky.test(text) ? 'sky' : 'studio',
+    world: sky.test(text) ? 'sky' : maths.test(text) ? 'maths' : money.test(text) ? 'table' : company.test(text) ? 'office' : 'studio',
     seed: 1 + Math.floor(Math.random() * 2_000_000_000),
-    props: /\b(laundry|washing line|clothes ?line|drying (your )?(clothes|washing|laundry)|hang (your )?(washing|laundry))\b/.test(text) ? ['clothesline'] : [],
+    props: [
+      ...(/\b(laundry|washing line|clothes ?line|drying (your )?(clothes|washing|laundry)|hang (your )?(washing|laundry))\b/.test(text) ? ['clothesline'] : []),
+      // An ad made for Britain: the table world sets its bill in pounds and its friends' names to match.
+      ...(/\b(uk|britain|british|england|gbp|pounds)\b|£/.test(brief.text.toLowerCase()) ? ['uk'] : []),
+    ],
   };
 }
 
@@ -194,8 +204,14 @@ function splitHook(hook: string): { headline: string; accent: string } {
   return { headline: w.slice(0, cut).join(' '), accent: w.slice(cut).join(' ') };
 }
 
+/** A website named in the availability: "on the App Store and at venviainvites.com" → "venviainvites.com". */
+export const websiteIn = (availability: string) =>
+  availability.match(/\b((?:[a-z0-9-]+\.)+(?:com|app|io|co|net|org|dev|ai|in|uk|me|so|site|shop|store|xyz|studio|design))\b/i)?.[1]?.toLowerCase() ?? null;
+
 function storeEyebrow(availability: string): string {
-  if (/app store/i.test(availability) && /google play/i.test(availability)) return 'Now on iPhone and Android';
+  const web = Boolean(websiteIn(availability)) || /\bweb\b/i.test(availability);
+  if (/app store/i.test(availability) && /google play/i.test(availability)) return web ? 'On iPhone, Android and the web' : 'Now on iPhone and Android';
+  if (/app store/i.test(availability) && web) return 'On the App Store and the web';
   if (/app store/i.test(availability)) return 'Now on the App Store';
   if (/google play/i.test(availability)) return 'Now on Google Play';
   if (/web/i.test(availability)) return 'Now live';

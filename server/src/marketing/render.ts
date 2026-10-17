@@ -2,12 +2,14 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import opentype from 'opentype.js';
 import puppeteer, { type Browser, type Page } from 'puppeteer-core';
 import { PATHS, ROOT } from '../config.js';
 import { FFMPEG, METADATA_FREE, ffmpeg } from '../ffmpeg/run.js';
 import { findChrome } from './chrome.js';
 import type { AdJob, AdPlan } from '../types.js';
-import type { Timeline } from './audio.js';
+import type { AdEvents, Timeline } from './audio.js';
+import { websiteIn } from './plan.js';
 
 /**
  * Turns a storyboard into frames: the job gets its own copy of the template
@@ -48,11 +50,15 @@ const THREE_ADDONS = [
   'shaders/BokehShader.js',
   'shaders/LuminosityHighPassShader.js',
   'shaders/OutputShader.js',
+  // The maths world: a mirror floor, and sums set in extruded type.
+  'objects/Reflector.js',
+  'loaders/FontLoader.js',
+  'geometries/TextGeometry.js',
 ];
 /** The template's own files, copied into every render folder. */
 const TEMPLATE_FILES = [
   'index.html', 'ad.js', 'common3d.js', 'atmosphere.js', 'cloth.js', 'icons3d.js', 'phone3d.js', 'world3d.js', 'sky-world.js',
-  'studio-world.js',
+  'studio-world.js', 'maths-world.js', 'table-world.js', 'office-world.js', 'gallery-world.js', 'street-world.js',
 ];
 /**
  * The stores' own badges, shown unmodified on the end card for the stores the
@@ -141,7 +147,8 @@ async function prepareAssets(job: AdJob, plan: AdPlan, renderDir: string) {
     if (!fs.existsSync(out)) {
       await ffmpeg([
         '-i', img.path, '-frames:v', '1',
-        '-vf', "scale='min(1600,iw)':'min(1600,ih)':force_original_aspect_ratio=decrease",
+        // A whole web page, many screens tall, keeps its width: it is scrolled through, not shown whole.
+        '-vf', img.height > img.width * 3 ? "scale='min(900,iw)':-2" : "scale='min(1600,iw)':'min(1600,ih)':force_original_aspect_ratio=decrease",
         '-q:v', '3', out,
       ]);
     }
@@ -247,10 +254,10 @@ async function prepareAssets(job: AdJob, plan: AdPlan, renderDir: string) {
     return { src: `../assets/${b.file}`, height: b.height };
   });
 
-  // The sky world's photographed materials (grass, wood, bark, fabric weave).
+  // The photographed materials (grass, wood, bark, fabric weave) of the worlds built from them.
   let textures: string | null = null;
   const texDir = path.join(PATHS.assets, 'textures');
-  if (plan.theme?.world === 'sky' && fs.existsSync(texDir)) {
+  if ((plan.theme?.world === 'sky' || plan.theme?.world === 'table') && fs.existsSync(texDir)) {
     fs.mkdirSync(path.join(assets, 'textures'), { recursive: true });
     for (const f of fs.readdirSync(texDir).filter((n) => n.endsWith('.jpg'))) {
       const from = path.join(texDir, f);
@@ -264,6 +271,40 @@ async function prepareAssets(job: AdJob, plan: AdPlan, renderDir: string) {
   return { scenes, floaters, icon, fonts, badges, textures };
 }
 
+/** What the maths world sets in 3D: its sums, and the signs that drift through it. */
+const WORLD_GLYPHS = 'x0123456789²=±√+−×÷π%∞∑∫?';
+
+/**
+ * A font's outlines in the form three.js extrudes (its "typeface" JSON), for
+ * the few characters a world needs. Done here because the page can't: three's
+ * own TTF loader fetches its parser from a CDN, and ads are made offline.
+ */
+function typeface(file: string, chars: string) {
+  const buf = fs.readFileSync(file);
+  const font = opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer);
+  const scale = 100000 / ((font.unitsPerEm || 2048) * 72);
+  const n = (v: number) => Math.round(v * scale);
+  const glyphs: Record<string, { ha: number; o: string }> = {};
+  for (const ch of new Set(chars)) {
+    const g = font.charToGlyph(ch);
+    if (!g || !g.index) continue;
+    const o = g.path.commands.map((c) => {
+      if (c.type === 'M' || c.type === 'L') return `${c.type.toLowerCase()} ${n(c.x)} ${n(c.y)}`;
+      if (c.type === 'Q') return `q ${n(c.x)} ${n(c.y)} ${n(c.x1)} ${n(c.y1)}`;
+      if (c.type === 'C') return `b ${n(c.x)} ${n(c.y)} ${n(c.x1)} ${n(c.y1)} ${n(c.x2)} ${n(c.y2)}`;
+      return 'z';
+    });
+    glyphs[ch] = { ha: n(g.advanceWidth ?? 0), o: o.join(' ') };
+  }
+  return {
+    glyphs,
+    resolution: 1000,
+    familyName: font.names.fontFamily?.en ?? 'World',
+    boundingBox: { yMin: n(font.descender), yMax: n(font.ascender), xMin: 0, xMax: n(font.unitsPerEm) },
+    underlineThickness: 0,
+  };
+}
+
 export async function writeRenderFolder(job: AdJob, plan: AdPlan, timeline: Timeline, dir: string) {
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
@@ -274,6 +315,10 @@ export async function writeRenderFolder(job: AdJob, plan: AdPlan, timeline: Time
     const to = path.join(dir, 'three', 'addons', f);
     fs.mkdirSync(path.dirname(to), { recursive: true });
     fs.copyFileSync(path.join(THREE_PKG, 'examples', 'jsm', f), to);
+  }
+  if (plan.theme?.world === 'maths') {
+    const face = typeface(path.join(PATHS.fonts, TYPE_FACES.modern.display), WORLD_GLYPHS);
+    fs.writeFileSync(path.join(dir, 'world-font.js'), `export default ${JSON.stringify(face)};\n`);
   }
   const { scenes, floaters, icon, fonts, badges, textures } = await prepareAssets(job, plan, dir);
   const data = {
@@ -287,6 +332,8 @@ export async function writeRenderFolder(job: AdJob, plan: AdPlan, timeline: Time
     cta: job.brief.cta,
     availability: job.brief.availability,
     badges,
+    // Named on the end card under the badges, when the brief gives one.
+    website: websiteIn(job.brief.availability),
     textures,
     floaters,
     scenes: scenes.map((s, i) => ({ ...s, ...timeline.scenes[i]! })),
@@ -295,7 +342,11 @@ export async function writeRenderFolder(job: AdJob, plan: AdPlan, timeline: Time
 }
 
 /** One browser session per job action; the page is reused for every frame. */
-export async function openAd(dir: string): Promise<{ browser: Browser; page: Page }> {
+export async function openAd(
+  dir: string,
+  /** The page's size: a social ad's 1080x1920 unless a format says otherwise. */
+  size: { width: number; height: number } = { width: 1080, height: 1920 },
+): Promise<{ browser: Browser; page: Page }> {
   const chrome = findChrome();
   if (!chrome) throw new Error('Google Chrome is needed to render ads and was not found in /Applications.');
   const browser = await puppeteer.launch({
@@ -309,7 +360,7 @@ export async function openAd(dir: string): Promise<{ browser: Browser; page: Pag
   });
   try {
     const page = await browser.newPage();
-    await page.setViewport({ width: 1080, height: 1920, deviceScaleFactor: 1 });
+    await page.setViewport({ ...size, deviceScaleFactor: 1 });
     await page.goto('file://' + path.join(dir, 'index.html'), { waitUntil: 'load' });
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
@@ -327,7 +378,7 @@ interface AdWindow {
   /** Returns a promise while a recording's frame is still loading. */
   render: (t: number) => Promise<unknown> | undefined;
   requestAnimationFrame: (cb: () => void) => void;
-  AD_EVENTS: { ticks: number[]; chimes: number[]; swooshes: number[] };
+  AD_EVENTS: AdEvents;
 }
 
 const draw = (page: Page, t: number) =>

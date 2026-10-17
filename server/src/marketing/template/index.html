@@ -24,7 +24,9 @@
 html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--dark); }
 #stage { position: absolute; inset: 0; overflow: hidden; color: var(--on-dark); font-family: var(--body); }
 .layer { position: absolute; inset: 0; }
-.center { position: absolute; left: 60px; right: 60px; text-align: center; }
+/* Phones are taller than 9:16, and the apps fill their height by cropping the sides: about 100px each
+   on a 9:19.5 screen. Everything to be read stays in the middle 840px. See SAFE in ad.js. */
+.center { position: absolute; left: 120px; right: 120px; text-align: center; }
 .word { display: inline-block; will-change: transform, opacity; }
 img { display: block; }
 
@@ -36,6 +38,7 @@ img { display: block; }
 .headline { font-family: var(--display); font-weight: 400; line-height: 1.05; color: var(--on-dark);
   text-shadow: 0 6px 30px rgba(0,0,0,.35); font-size: var(--hsize, 100px); text-transform: var(--display-case); }
 .accent-word { font-family: var(--display-accent); color: var(--accent); }
+.name-icon { height: .92em; width: .92em; border-radius: 22.5%; vertical-align: -.14em; margin-right: .26em; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
 .gold { background: linear-gradient(180deg, var(--accent-hi) 0%, var(--accent) 45%, var(--accent-lo) 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent; }
 .sub { font-size: 32px; font-weight: 500; opacity: .85; line-height: 1.35; }
@@ -74,7 +77,7 @@ img { display: block; }
 .tile img { width: 100%; height: 100%; object-fit: cover; }
 .fog { position: absolute; inset: 0;
   background: linear-gradient(180deg, var(--light) 0%, var(--light-a92) 18%, var(--light-a0) 46%, var(--light-a0) 80%, var(--light-a70) 100%); }
-.panel { position: absolute; left: 90px; right: 90px; top: 170px; padding: 46px 40px 50px; border-radius: 40px; text-align: center;
+.panel { position: absolute; left: 120px; right: 120px; top: 170px; padding: 46px 40px 50px; border-radius: 40px; text-align: center;
   background: rgba(255,255,255,.66); border: 1.5px solid rgba(255,255,255,.9);
   backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 30px 80px var(--shadow-a18); }
 .panel .eyebrow { color: var(--primary); }
@@ -107,7 +110,7 @@ img { display: block; }
 .sheet.top { overflow: hidden; }
 .sheet.top img { position: absolute; left: 24px; top: 24px; width: 392px; height: 692px; object-fit: contain; }
 .sheet.top img.cover { left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
-.pill { position: absolute; left: 110px; width: 860px; height: 96px; border-radius: 50px; display: flex; align-items: center;
+.pill { position: absolute; left: 130px; width: 820px; height: 96px; border-radius: 50px; display: flex; align-items: center;
   gap: 26px; padding: 0 20px; background: rgba(255,255,255,.10); border: 1.5px solid var(--accent-a38);
   backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); font-size: 34px; font-weight: 600; white-space: nowrap; overflow: hidden; }
 .pill .ic { width: 64px; height: 64px; border-radius: 50%; flex: none; display: grid; place-items: center;
@@ -128,7 +131,7 @@ img { display: block; }
   background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,.95) 48%, transparent 64%); background-size: 320% 100%; }
 .glow { position: absolute; left: 190px; top: 220px; width: 700px; height: 700px; border-radius: 50%;
   background: radial-gradient(closest-side, var(--accent-a35), transparent); }
-.cta { position: absolute; left: 50%; top: 1250px; min-width: 600px; height: 128px; padding: 0 60px; border-radius: 70px;
+.cta { position: absolute; left: 50%; top: 1250px; min-width: 520px; height: 128px; padding: 0 60px; border-radius: 70px;
   transform: translateX(-50%); display: grid; place-items: center; overflow: hidden;
   background: linear-gradient(180deg, var(--accent-hi) 0%, var(--accent) 45%, var(--accent-lo) 100%);
   box-shadow: 0 24px 60px var(--accent-a45), inset 0 2px 0 rgba(255,255,255,.6);
@@ -136,6 +139,9 @@ img { display: block; }
 /* Official store badges: unaltered, side by side, with their own clear space. */
 .badges { position: absolute; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 22px; }
 .badges img { display: block; }
+/* The website, named under the badges: set like a URL people will type. */
+.site { font-size: 40px; font-weight: 700; letter-spacing: .01em; color: var(--on-dark); }
+.has-world .site { text-shadow: 0 3px 16px rgba(0,0,0,.55); }
 .cta .sweep { position: absolute; inset: 0; background: linear-gradient(110deg, transparent 38%, rgba(255,255,255,.75) 50%, transparent 62%); background-size: 300% 100%; }
 
 /* the 3D world, and the shade that keeps white type readable on a bright sky */
@@ -147,8 +153,9 @@ img { display: block; }
 .statement .headline { letter-spacing: -.01em; }
 
 /* icons: a 3D tile per feature (drawn by the world), its words beside it */
-.icon-row { position: absolute; left: 410px; right: 60px; height: 170px; display: flex; align-items: center;
-  font-size: 50px; font-weight: 700; line-height: 1.12; color: var(--on-dark); text-shadow: 0 4px 24px rgba(0,0,0,.45); }
+/* Short of the right-hand edge: that is where the apps stack their like, comment and share buttons. */
+.icon-row { position: absolute; left: 410px; right: 230px; height: 170px; display: flex; align-items: center;
+  font-size: 44px; font-weight: 700; line-height: 1.12; color: var(--on-dark); text-shadow: 0 4px 24px rgba(0,0,0,.45); }
 .icon-row .ic { position: absolute; left: -250px; width: 170px; height: 170px; border-radius: 44px; display: grid; place-items: center;
   background: linear-gradient(160deg, var(--accent-hi), var(--accent-lo)); }
 .icon-row .ic svg { width: 96px; height: 96px; stroke: var(--dark); fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -156,6 +163,9 @@ img { display: block; }
 /* Over a bright world, small type needs help: a shadow, and glass behind the feature lines. */
 .has-world .eyebrow { color: #fff; opacity: .95; text-shadow: 0 2px 14px rgba(0,0,0,.6); }
 .has-world .sub { text-shadow: 0 2px 14px rgba(0,0,0,.55); }
+/* …but not on the wall's white panel, where that help turned the eyebrow white on white. */
+.has-world .panel .eyebrow { color: var(--primary); text-shadow: none; }
+.has-world .panel .sub { text-shadow: none; }
 /* The phone floats in front of the sky; a soft shadow sets it off from what is behind. */
 .has-world .phone3d { filter: drop-shadow(26px 46px 46px rgba(12,22,40,.38)); }
 .has-world .icon-row span { padding: 18px 30px; border-radius: 30px; background: rgba(8,14,24,.34);

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { PATHS } from '../config.js';
-import type { AdMood, AdScene } from '../types.js';
+import type { AdMood, AdPlan, AdScene } from '../types.js';
 
 /**
  * Voice and music for ads, both local and both installed by
@@ -23,16 +23,74 @@ export const AD_VOICES = [
   { id: 'bf_emma', label: 'Emma — female (UK)' },
   { id: 'am_michael', label: 'Michael — male (US)' },
   { id: 'bm_george', label: 'George — male (UK)' },
+  { id: 'bf_isabella', label: 'Isabella — female (UK)' },
+  { id: 'bf_lily', label: 'Lily — female (UK)' },
+  { id: 'bm_lewis', label: 'Lewis — male (UK)' },
+  { id: 'bm_daniel', label: 'Daniel — male (UK)' },
   { id: 'none', label: 'No voiceover' },
 ];
 
+/**
+ * A mood is a family of music, not a track: within it the key, chords,
+ * melody, drums and instruments are written for each ad from its seed.
+ */
 export const AD_MOODS: { id: AdMood; label: string }[] = [
-  { id: 'luxe', label: 'Luxe — minor-key trap, plucked strings' },
+  { id: 'auto', label: 'Auto — chosen for this ad' },
+  { id: 'luxe', label: 'Luxe — minor-key, plucked strings, a slow heavy beat' },
   { id: 'desi', label: 'Desi — luxe with tabla and tanpura' },
-  { id: 'upbeat', label: 'Upbeat — bright four-on-the-floor pop' },
+  { id: 'upbeat', label: 'Upbeat — bright major-key pop' },
+  { id: 'pulse', label: 'Pulse — synthesisers and a driving beat' },
+  { id: 'cafe', label: 'Café — nylon guitar, double bass, brushes and snaps' },
+  { id: 'gallery', label: 'Gallery — solo piano, strings and cello, in a hall' },
+  { id: 'lofi', label: 'Lo-fi — electric piano, dusty swung drums and vinyl, for a rainy night' },
   { id: 'calm', label: 'Calm — pads and plucks, no drums' },
   { id: 'none', label: 'No music' },
 ];
+
+/** The family 'auto' stands for: from the world the ad is set in, and the type it is set in. */
+export function moodFor(mood: AdMood, plan: AdPlan): Exclude<AdMood, 'auto'> {
+  if (mood !== 'auto') return mood;
+  if (plan.theme?.world === 'maths') return 'pulse';
+  if (plan.theme?.world === 'table') return 'cafe';
+  if (plan.theme?.world === 'office') return 'upbeat';
+  if (plan.theme?.world === 'gallery') return 'gallery';
+  if (plan.theme?.world === 'street') return 'lofi';
+  if (plan.theme?.world === 'sky') return plan.typography === 'elegant' ? 'calm' : 'upbeat';
+  return plan.typography === 'elegant' ? 'luxe' : plan.typography === 'bold' ? 'upbeat' : 'pulse';
+}
+
+/**
+ * Moments the page reports for the soundtrack to play. The first three come
+ * from the scenes; a world may add its own: something landing (`hits`), a
+ * camera's shutter (`snaps`), where the beat should come in (`drops`), steps
+ * of a climb, each a note higher (`climbs`), and the sounds of real things:
+ * paper (`rustles`), a note pressed down (`slaps`), coins or glass (`clinks`),
+ * a pen (`scribbles`), a till (`kachings`), a split-flap board turning
+ * (`flaps`), the chime before an announcement (`dings`), footsteps
+ * (`steps`), a gallery light switched on (`clunks`), a car through the wet
+ * (`swishes`), a shop door's bell (`bells`) and a neon sign starting (`buzzes`).
+ */
+export interface AdEvents {
+  ticks: number[];
+  chimes: number[];
+  swooshes: number[];
+  hits?: number[];
+  snaps?: number[];
+  drops?: number[];
+  climbs?: number[];
+  rustles?: number[];
+  slaps?: number[];
+  clinks?: number[];
+  scribbles?: number[];
+  kachings?: number[];
+  flaps?: number[];
+  dings?: number[];
+  steps?: number[];
+  clunks?: number[];
+  swishes?: number[];
+  bells?: number[];
+  buzzes?: number[];
+}
 
 export function isKokoroAvailable(): boolean {
   return fs.existsSync(VENV_PY) && fs.existsSync(path.join(KOKORO_DIR, 'kokoro-v1.0.int8.onnx'));
@@ -137,6 +195,20 @@ export function buildTimeline(
   const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
   let need = needs(false);
   if (sum(need) > targetSeconds) need = needs(true);
+  // Still over: what the templates would like beyond their floor gives way,
+  // all in the same proportion. A line is still never cut, and a phone keeps
+  // about a second for each of its screens.
+  if (sum(need) > targetSeconds) {
+    const floor = scenes.map((s, i) => {
+      const line = lines.find((l) => l.scene === i);
+      const screens = s.kind === 'device' ? Math.min(s.images.length, 5) : 0;
+      const base = Math.max(MIN_SECONDS[s.kind] ?? 4, 1.8 + screens * 1.1);
+      return Math.min(need[i]!, Math.max(base, line ? line.duration + VOICE_LEAD + VOICE_TAIL : 0));
+    });
+    const spare = sum(need) - sum(floor);
+    const keep = spare > 0 ? Math.max(0, (targetSeconds - sum(floor)) / spare) : 1;
+    need = need.map((n, i) => floor[i]! + (n - floor[i]!) * keep);
+  }
   const total = sum(need);
   if (total < targetSeconds) {
     const silent = need.map((_, i) => !lines.some((l) => l.scene === i));
@@ -163,10 +235,14 @@ export async function scoreAd(args: {
   timeline: Timeline;
   scenes: AdScene[];
   mood: AdMood;
-  events: { ticks: number[]; chimes: number[]; swooshes: number[] };
+  /** The ad's own: the same ad always gets the same piece, and no two ads the same one. */
+  seed?: number;
+  events: AdEvents;
   dir: string;
+  /** Music to loop instead of a synthesised soundtrack: an app's own, say. */
+  bed?: string;
 }): Promise<{ mix: string; voiceOnly: string | null } | null> {
-  const { timeline, scenes, mood, events, dir } = args;
+  const { timeline, scenes, mood, seed, events, dir, bed } = args;
   if (!isMusicAvailable()) return null;
   const mix = path.join(dir, 'mix.wav');
   const voiceOnly = path.join(dir, 'voice.wav');
@@ -175,9 +251,12 @@ export async function scoreAd(args: {
     voiceOut: voiceOnly,
     duration: timeline.duration,
     mood,
-    scenes: timeline.scenes.map((t, i) => ({ ...t, kind: scenes[i]!.kind })),
+    seed,
+    // Each scene's kind sets how much of the band plays; its world mood, how bright the tone.
+    scenes: timeline.scenes.map((t, i) => ({ ...t, kind: scenes[i]!.kind, mood: scenes[i]!.mood })),
     voice: timeline.voice,
     events,
+    bed,
   });
   const result = JSON.parse(out) as { voice: boolean; music: boolean };
   return { mix, voiceOnly: result.voice && result.music ? voiceOnly : null };

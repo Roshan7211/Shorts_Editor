@@ -104,3 +104,61 @@ export const glowTexture = () =>
     g.fillStyle = r;
     g.fillRect(0, 0, w, w);
   });
+
+/**
+ * An app icon as a solid slab: the artwork on its face, and its sides in the
+ * artwork's own edge colour, so nothing white shows around it. Without
+ * artwork, the name's first letter on the brand colour.
+ */
+export function appIconSlab(logo, size, primary, name, envMap = null) {
+  const faceTex = logo ? new THREE.CanvasTexture(logo) : canvasTexture(512, 512, (g, w) => {
+    g.fillStyle = primary; g.fillRect(0, 0, w, w);
+    g.fillStyle = '#fff'; g.font = `700 300px ${getComputedStyle(document.body).fontFamily}`;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name.slice(0, 1), w / 2, w / 2 + 20);
+  });
+  faceTex.colorSpace = THREE.SRGBColorSpace;
+  faceTex.anisotropy = 8;
+  const edge = logo ? edgeColour(logo) : col(primary);
+  const face = new THREE.MeshPhysicalMaterial({ map: faceTex, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.04, envMap, envMapIntensity: 0.7 });
+  const side = new THREE.MeshPhysicalMaterial({ color: edge.clone().multiplyScalar(0.82), roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08, envMap, envMapIntensity: 1 });
+  // iOS icons round their corners at about 22.5% of the side.
+  return new THREE.Mesh(iconSlab(size, size * 0.225, size * 0.16, size * 0.035), [face, side]);
+}
+
+/**
+ * A rounded slab whose front face carries a texture edge to edge (0..1 UVs
+ * across the face) and whose bevelled sides take the second material.
+ */
+function iconSlab(size, radius, depth, bevel) {
+  const inner = size - bevel * 2;
+  const g = new THREE.ExtrudeGeometry(roundedRect(inner, inner, Math.max(0.001, radius - bevel)), { depth: depth - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 8, curveSegments: 40 });
+  g.translate(0, 0, -(depth - bevel * 2) / 2);
+  // Group 0 is the two caps: map their UVs across the face.
+  const pos = g.attributes.position, uv = g.attributes.uv;
+  const cap = g.groups[0];
+  for (let i = cap.start; i < cap.start + cap.count; i++) {
+    const v = g.index ? g.index.getX(i) : i;
+    uv.setXY(v, pos.getX(v) / inner + 0.5, pos.getY(v) / inner + 0.5);
+  }
+  uv.needsUpdate = true;
+  return g;
+}
+
+/** The average colour around an image's border: what an icon's sides should be. */
+function edgeColour(img) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0, 32, 32);
+  const d = g.getImageData(0, 0, 32, 32).data;
+  let r = 0, gr = 0, b = 0, n = 0;
+  for (let y = 0; y < 32; y++) {
+    for (let x = 0; x < 32; x++) {
+      if (x > 2 && x < 29 && y > 2 && y < 29) continue;
+      const k = (y * 32 + x) * 4;
+      if (d[k + 3] < 128) continue;
+      r += d[k]; gr += d[k + 1]; b += d[k + 2]; n++;
+    }
+  }
+  return n ? new THREE.Color().setRGB(r / n / 255, gr / n / 255, b / n / 255, THREE.SRGBColorSpace) : new THREE.Color('#888888');
+}

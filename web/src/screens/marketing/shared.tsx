@@ -31,6 +31,11 @@ export const MOODS: { id: AdMoodName; label: string }[] = [
 export const WORLDS: { id: AdTheme['world']; label: string; hint: string }[] = [
   { id: 'sky', label: 'Sky', hint: 'Outdoors: sky, sun, clouds, weather' },
   { id: 'studio', label: 'Studio', hint: 'Glossy shapes in the brand colours' },
+  { id: 'maths', label: 'Maths', hint: 'A sum worked out in 3D on a graph-paper night' },
+  { id: 'table', label: 'Table', hint: 'After dinner: the bill, the IOUs, the settle-up' },
+  { id: 'office', label: 'Office', hint: 'A studio wall: a split-flap board over a desk' },
+  { id: 'gallery', label: 'Gallery', hint: 'Your best work hung as exhibits, lit one by one' },
+  { id: 'street', label: 'High street', hint: 'A rainy high street after closing: a shop for each scene' },
 ];
 
 export const newSeed = () => 1 + Math.floor(Math.random() * 2_000_000_000);

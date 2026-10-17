@@ -363,7 +363,8 @@ export function AdEditor({
                     value={plan.theme.world}
                     onChange={(e) => {
                       const world = e.target.value as AdTheme['world'];
-                      setPlan({ ...plan, theme: { ...plan.theme!, world, props: world === 'sky' ? plan.theme!.props : [] } });
+                      // A set piece belongs to its world: the clothesline to the sky, the country to the table.
+                      setPlan({ ...plan, theme: { ...plan.theme!, world, props: plan.theme!.props.filter((p) => (world === 'sky' && p === 'clothesline') || (world === 'table' && p === 'uk')) } });
                       setDirty(true);
                     }}
                   >
@@ -380,6 +381,18 @@ export function AdEditor({
                     }}
                   >
                     Clothesline
+                  </Chip>
+                )}
+                {plan.theme.world === 'table' && (
+                  <Chip
+                    active={plan.theme.props.includes('uk')}
+                    onClick={() => {
+                      const on = plan.theme!.props.includes('uk');
+                      setPlan({ ...plan, theme: { ...plan.theme!, props: on ? [] : ['uk'] } });
+                      setDirty(true);
+                    }}
+                  >
+                    UK: pounds and British names
                   </Chip>
                 )}
                 <Button

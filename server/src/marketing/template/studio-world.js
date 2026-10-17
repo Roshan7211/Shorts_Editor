@@ -10,7 +10,7 @@
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { V, col, glowTexture, mixCol, studio } from './common3d.js';
+import { V, appIconSlab, col, glowTexture, mixCol, studio } from './common3d.js';
 import { tubeIcon } from './icons3d.js';
 
 /** How far apart the scenes' sets are, along x. */
@@ -55,7 +55,7 @@ function coveGeometry(x0, x1) {
 }
 
 export function buildStudio(ctx) {
-  const { scene, P, rand, renderer, scenes, icons } = ctx;
+  const { scene, P, rand, renderer, scenes, icons, logo, name } = ctx;
   const anchors = scenes.map((_, i) => V(i * SPACING, 0, 0));
   const span = [-SPACING * 2, (scenes.length + 1) * SPACING];
 
@@ -114,9 +114,26 @@ export function buildStudio(ctx) {
     // scene, so it keeps only the pieces floating high in the corners; on the
     // end card the plinths stand at the very edges, clear of the button.
     const sides = s.kind === 'icons' ? [] : [-1, 1];
+    // An opening with no picture of its own has the app itself as its
+    // subject: the icon, standing in the middle of the set.
+    const centrepiece = s.kind === 'hero' && !s.images.length;
+    if (centrepiece) {
+      const stand = place(new THREE.Mesh(
+        new THREE.CylinderGeometry(0.95, 1.0, 0.32, 96),
+        new THREE.MeshPhysicalMaterial({ color: mixCol(P.primary, '#ffffff', 0.7), roughness: 0.4, clearcoat: 0.4, clearcoatRoughness: 0.3 }),
+      ));
+      stand.position.set(a.x, 0.16, -1.8);
+      const icon = appIconSlab(logo, 1.3, P.primary, name);
+      icon.castShadow = true;
+      const holder = new THREE.Group();
+      holder.add(icon);
+      holder.position.set(a.x, 0.32 + 0.65 + 0.3, -1.8);
+      scene.add(holder);
+      floaters.push({ m: holder, base: holder.position.clone(), ph: rand() * 6.28, sway: true, bob: 0.07 });
+    }
     for (const side of sides) {
       const z = -2.5 - rand() * 1.5;
-      const x = a.x + side * (end ? 2.05 : 1.35 + rand() * 0.25);
+      const x = a.x + side * (end || centrepiece ? 2.05 : 1.35 + rand() * 0.25);
       // A plinth, and on it either the hero icon or an object.
       const ph = 0.5 + rand() * 0.9;
       const round = rand() < 0.5;
@@ -146,8 +163,9 @@ export function buildStudio(ctx) {
         m.position.set(x, ph + 0.5, z);
         floaters.push({ m, base: m.position.clone(), ph: rand() * 6.28, spin: V(rand() - 0.5, rand() - 0.5, rand() - 0.5).multiplyScalar(0.5), bob: 0.05 });
       }
-      // Something resting on the floor beside it (not on the end card, where the button is).
-      if (end) continue;
+      // Something resting on the floor beside it (not on the end card, where
+      // the button is, nor beside the icon, which has the middle to itself).
+      if (end || centrepiece) continue;
       const r = 0.22 + rand() * 0.3;
       const ball = place(new THREE.Mesh(new THREE.SphereGeometry(r, 48, 32), material(pick())));
       ball.position.set(x - side * (0.55 + rand() * 0.3), r, z + 1.1 + rand() * 0.6);
@@ -213,7 +231,9 @@ export function buildStudio(ctx) {
 
       for (const f of floaters) {
         f.m.position.y = f.base.y + Math.sin(t * 0.9 + f.ph) * f.bob;
-        f.m.rotation.set(t * f.spin.x + f.ph * (f.spin.x ? 1 : 0), t * f.spin.y + f.ph, t * f.spin.z);
+        // The icon only turns a little either way: its face is the point.
+        if (f.sway) f.m.rotation.set(-0.06, Math.sin(t * 0.55 + f.ph) * 0.32, Math.sin(t * 0.4 + f.ph) * 0.03);
+        else f.m.rotation.set(t * f.spin.x + f.ph * (f.spin.x ? 1 : 0), t * f.spin.y + f.ph, t * f.spin.z);
       }
       dustMat.opacity = m.dust;
       for (let i = 0; i < DUST; i++) {
