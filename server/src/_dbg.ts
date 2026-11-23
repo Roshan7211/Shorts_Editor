@@ -1,0 +1,15 @@
+import path from 'node:path';
+import puppeteer from 'puppeteer-core';
+import { PATHS } from './config.js';
+import { findChrome } from './marketing/chrome.js';
+const dir = path.join(PATHS.output, 'shorts', process.argv[2]!, 'render');
+const browser = await puppeteer.launch({ executablePath: findChrome()!, headless: true, args: ['--allow-file-access-from-files', '--use-angle=metal', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage();
+page.on('pageerror', (e) => console.log('PAGEERROR', String(e).slice(0, 800)));
+page.on('console', (m) => console.log('console', m.type(), m.text().slice(0, 400)));
+page.on('requestfailed', (r) => console.log('FAILED', r.url()));
+await page.setViewport({ width: 1080, height: 1920 });
+await page.goto('file://' + path.join(dir, 'index.html'), { waitUntil: 'load' });
+await new Promise((r) => setTimeout(r, 4000));
+console.log('ready?', await page.evaluate(() => typeof (globalThis as any).AD_EVENTS));
+await browser.close();

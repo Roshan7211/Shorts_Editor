@@ -11,9 +11,12 @@ import { publish, ukTime, type Platform, type Post, type Published } from './pub
  *   npx tsx ../shorts/kit/queue.ts dagen-h --no-youtube   the same, but leaves the YouTube upload for later
  *   npx tsx ../shorts/kit/queue.ts --list                 everything queued, in posting order
  *
- * The slots, in UK time: TikTok twice a day, 12:30 and 19:30 on weekdays and 11:00 and 19:30 at weekends; YouTube
- * and Instagram once a day at 18:00, never before the same video is on TikTok. A time already in a post.json's
- * `schedule` is kept, and "posted" there means that platform was done by hand before the queue existed.
+ * The slots, in UK time, two a day on every platform (from 23 Oct 2026): TikTok 12:30 and 19:30 on weekdays, 11:00 and
+ * 19:30 at weekends; Instagram half an hour after each, YouTube an hour after, so a video is never on Instagram or
+ * YouTube before it is on TikTok. Lunchtime UK is the US morning, the evening is the US afternoon: the windows the UK
+ * timing studies and the accounts making this kind of video share (no single hour wins across them). A time already
+ * in a post.json's `schedule` is kept; "posted" there means that platform was done by hand, "dropped" that it will not
+ * be posted.
  *
  * Each post gets a folder in POST_FOLDER named for when it goes out, "2026-10-18 Sun 11.00 - TikTok - Dagen H", so the
  * folders sort into posting order. TikTok's and Instagram's hold the video, its cover and a text file with everything
@@ -26,9 +29,11 @@ const POSTED = path.join(POST_FOLDER, 'Posted');
 const SHORTS = path.join(PATHS.root, 'shorts');
 const PLATFORMS: Platform[] = ['tiktok', 'youtube', 'instagram'];
 const NAMES: Record<Platform, string> = { tiktok: 'TikTok', youtube: 'YouTube (uploads itself)', instagram: 'Instagram' };
-const TIKTOK_WEEKDAY = ['12:30', '19:30'];
-const TIKTOK_WEEKEND = ['11:00', '19:30'];
-const DAILY = '18:00';
+const TIMES: Record<Platform, { weekday: string[]; weekend: string[] }> = {
+  tiktok: { weekday: ['12:30', '19:30'], weekend: ['11:00', '19:30'] },
+  instagram: { weekday: ['13:00', '20:00'], weekend: ['11:30', '20:00'] },
+  youtube: { weekday: ['13:30', '20:30'], weekend: ['12:00', '20:30'] },
+};
 /** No slot sooner than this, so there is time to get the post ready. */
 const LEAD_MS = 30 * 60_000;
 
@@ -48,7 +53,7 @@ export function slots(platform: Platform, days = 60): string[] {
   const [y, m, d] = ukDay(new Date()).date.split('-').map(Number) as [number, number, number];
   for (let i = 0; i < days; i++) {
     const { date, weekday } = ukDay(new Date(Date.UTC(y, m - 1, d + i, 12)));
-    const times = platform !== 'tiktok' ? [DAILY] : weekday === 'Sat' || weekday === 'Sun' ? TIKTOK_WEEKEND : TIKTOK_WEEKDAY;
+    const times = weekday === 'Sat' || weekday === 'Sun' ? TIMES[platform].weekend : TIMES[platform].weekday;
     for (const t of times) out.push(`${date} ${t}`);
   }
   return out;
@@ -56,7 +61,7 @@ export function slots(platform: Platform, days = 60): string[] {
 
 const readPost = (name: string) => JSON.parse(fs.readFileSync(path.join(SHORTS, name, 'post.json'), 'utf8')) as Post;
 const queued = () => fs.readdirSync(SHORTS).filter((n) => fs.existsSync(path.join(SHORTS, n, 'post.json')));
-const isTime = (v: string | undefined): v is string => !!v && v !== 'posted';
+const isTime = (v: string | undefined): v is string => !!v && v !== 'posted' && v !== 'dropped';
 
 /** Fills in the platforms of a post that have no time yet with the first free slot each. */
 function assign(name: string, post: Post): Post {
@@ -96,7 +101,7 @@ function text(platform: Platform, post: Post, at: string, done: Published): stri
       v ? `Uploaded and scheduled: ${v.url}\nStudio: https://studio.youtube.com/video/${v.id}/edit` : 'Not uploaded yet: run queue.ts again without --no-youtube.',
       '', 'TITLE', rule, post.youtube.title, rule, '', 'DESCRIPTION', rule, post.youtube.description, rule, '',
       'TAGS', rule, (post.youtube.tags ?? []).join(', '), rule, '',
-      'COMMENT TO PIN (after it goes live: post it from the channel, then Pin)', rule, pin ?? '', rule, '',
+      ...(pin ? ['COMMENT TO PIN (after it goes live: post it from the channel, then Pin)', rule, pin, rule, ''] : []),
       'ALREADY SET BY THE UPLOAD: not made for kids, altered content Yes, the headline frame as thumbnail.',
     );
   } else {
@@ -105,7 +110,8 @@ function text(platform: Platform, post: Post, at: string, done: Published): stri
     lines.push(
       `Video: ${post.label}.mp4 (in this folder)   Cover: cover.jpg`, '',
       'CAPTION (copy everything between the lines)', rule, caption, rule, '',
-      'COMMENT TO PIN (post it straight after, then pin it)', rule, pin ?? '', rule, '',
+      // Videos that ask their question aloud at the end need no pinned comment.
+      ...(pin ? ['COMMENT TO PIN (post it straight after, then pin it)', rule, pin, rule, ''] : []),
       'BEFORE YOU PRESS POST',
       ...(platform === 'tiktok'
         ? [

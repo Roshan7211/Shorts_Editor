@@ -1,0 +1,19 @@
+{
+  "name": "cloud-test-i2v",
+  "speaker": { "voice": "bm_george", "speed": 1.0, "lang": "en-gb" },
+  "music": { "mood": "gallery", "seed": 11, "level": 0.24 },
+  "shots": [
+    {
+      "id": "s01",
+      "pick": "s01-2",
+      "line": "This bird collects only blue things. Nothing else will do.",
+      "sfx": [{ "kind": "whoosh", "at": 0, "dur": 1.2, "gain": 0.4 }]
+    },
+    {
+      "id": "s02",
+      "pick": "s02-3",
+      "twist": true,
+      "line": "He places every single one by hand, and then he steps back to check his work."
+    }
+  ]
+}

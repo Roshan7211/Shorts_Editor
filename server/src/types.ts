@@ -38,14 +38,14 @@ export type AdMoodName = 'clear' | 'overcast' | 'rain' | 'golden' | 'night';
  * it out, so two ads in the same world still look different.
  */
 export interface AdTheme {
-  world: 'sky' | 'studio' | 'maths' | 'table' | 'office' | 'gallery' | 'street';
+  world: 'sky' | 'studio' | 'maths' | 'table' | 'office' | 'gallery' | 'street' | 'bedroom' | 'haveli';
   seed: number;
   /** Set pieces the world includes, e.g. 'clothesline', or the country its story is set in: 'uk'. */
   props: string[];
 }
 
 /** The soundtrack's family. 'auto' leaves the choice to the ad: its world and its type. */
-export type AdMood = 'auto' | 'luxe' | 'desi' | 'upbeat' | 'calm' | 'pulse' | 'cafe' | 'gallery' | 'lofi' | 'none';
+export type AdMood = 'auto' | 'luxe' | 'desi' | 'upbeat' | 'calm' | 'pulse' | 'cafe' | 'gallery' | 'lofi' | 'whimsy' | 'none';
 
 export type AdTypography = 'elegant' | 'modern' | 'bold';
 

@@ -1,0 +1,62 @@
+[
+  {
+    "what": "fetch weights",
+    "at": "2026-11-15 10:40",
+    "seconds": 2157,
+    "cost": 0.151
+  },
+  {
+    "what": "fetch weights",
+    "at": "2026-11-15 10:57",
+    "seconds": 462,
+    "cost": 0.032
+  },
+  {
+    "what": "render cloud-test x2",
+    "at": "2026-11-15 13:41",
+    "seconds": 574,
+    "cost": 0.592
+  },
+  {
+    "what": "fetch qwen",
+    "at": "2026-11-15 13:52",
+    "seconds": 237,
+    "cost": 0.017
+  },
+  {
+    "what": "fetch i2v",
+    "at": "2026-11-15 13:59",
+    "seconds": 426,
+    "cost": 0.03
+  },
+  {
+    "what": "stills cloud-test-i2v x8",
+    "at": "2026-11-15 14:04",
+    "seconds": 693,
+    "cost": 0.616
+  },
+  {
+    "what": "animate cloud-test-i2v x2",
+    "at": "2026-11-15 14:15",
+    "seconds": 604,
+    "cost": 0.622
+  },
+  {
+    "what": "stills mystery-circles 20/20",
+    "at": "2026-11-15 15:02",
+    "seconds": 1392,
+    "cost": 1.236
+  },
+  {
+    "what": "animate mystery-circles 10/10",
+    "at": "2026-11-15 15:21",
+    "seconds": 1029,
+    "cost": 1.06
+  },
+  {
+    "what": "animate mystery-circles 3/3",
+    "at": "2026-11-15 15:30",
+    "seconds": 332,
+    "cost": 0.342
+  }
+]

@@ -67,7 +67,9 @@ export interface PreviewSpec {
    * within the app itself" (Guideline 2.3.4), so a frameless preview is the
    * safe one to submit; this one may be turned away.
    */
-  frame?: 'none' | 'iphone';
+  frame?: 'none' | 'iphone' | 'fullscreen';
+  /** False leaves the captions out: the bare recording, with its sound. */
+  captions?: boolean;
   /** The 3D iPhone's titanium. */
   phoneColor?: string;
   /**
@@ -266,7 +268,8 @@ export async function makeAppPreview(
     phone: device.phone,
     screen: spec.screen ?? device.screen,
     statusBar: spec.statusBar ?? true,
-    frame: framed ? 'iphone' : 'none',
+    frame: framed ? 'iphone' : spec.frame === 'fullscreen' ? 'fullscreen' : 'none',
+    captions: spec.captions ?? true,
     phoneColor: spec.phoneColor ?? PHONE_COLOR,
     hand: Boolean(spec.hand && framed),
     duration: timeline.duration,
@@ -305,7 +308,9 @@ export async function makeAppPreview(
       spec.out,
       social
         ? `${spec.name} Social ${device.width}x${device.height}${spec.hand ? ' with hand' : ''}.mp4`
-        : `${spec.name} App Preview ${label} ${device.width}x${device.height}${framed ? ' in 3D iPhone' : ''}.mp4`,
+        : `${spec.name} App Preview ${label} ${device.width}x${device.height}${
+            framed ? ' in 3D iPhone' : spec.frame === 'fullscreen' ? ' full screen' : ''
+          }${spec.captions === false ? ' no captions' : ''}.mp4`,
     );
     const audio = sound
       ? ['-i', sound.mix]
@@ -318,7 +323,10 @@ export async function makeAppPreview(
       '-vf', 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p',
       '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
       '-c:v', 'libx264', '-profile:v', 'high', '-level:v', '4.0', '-pix_fmt', 'yuv420p',
-      '-r', String(FPS), '-b:v', '10M', '-maxrate', '12M', '-bufsize', '16M', '-preset', 'slow',
+      // Constant 11 Mbps, inside Apple's 10–12 Mbps target even when the
+      // picture is simple enough that a variable rate would undershoot.
+      '-r', String(FPS), '-b:v', '11M', '-minrate', '11M', '-maxrate', '11M', '-bufsize', '11M',
+      '-x264-params', 'nal-hrd=cbr:colorprim=bt709:transfer=bt709:colormatrix=bt709', '-preset', 'slow',
       // Social feeds play louder than the App Store.
       ...(sound ? ['-af', `loudnorm=I=${social ? -14 : -16}:TP=-1.5:LRA=11,aresample=48000`] : []),
       '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-ac', '2',

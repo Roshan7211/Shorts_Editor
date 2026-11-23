@@ -8,3 +8,6 @@ Poly Haven — https://polyhaven.com/license — at 1k:
 | bark_diff.jpg, bark_nor.jpg   | bark_brown_02          | tree trunks                     |
 | jersey_nor.jpg                | cotton_jersey          | knit of shirts, socks, dress    |
 | waffle_nor.jpg                | waffle_pique_cotton    | the towel's weave               |
+| marble_diff/nor_gl/rough.jpg  | marble_01 (2k)         | the haveli's floor (Mehndi Craft) |
+| sandstone_diff/nor_gl/rough.jpg | old_sandstone_02 (2k) | the haveli's walls and arches   |
+| chowki_diff/nor_gl/rough.jpg  | wood_table_001 (2k)    | the henna artist's low table    |

@@ -1,0 +1,17 @@
+{
+  "name": "cloud-test",
+  "width": 720,
+  "height": 1280,
+  "shots": [
+    {
+      "id": "s01-macro",
+      "seed": 7,
+      "prompt": "Extreme macro close-up, wildlife documentary footage: a male satin bowerbird with glossy blue-black feathers and striking violet eyes holds one small bright blue feather in its beak, perched on a mossy twig in an Australian rainforest. He tilts his head and looks toward the camera. Soft warm morning backlight, very shallow depth of field, creamy green bokeh, crisp feather detail, natural realistic colours, 100mm macro lens, 4K nature documentary."
+    },
+    {
+      "id": "s02-bower",
+      "seed": 11,
+      "prompt": "Low-angle wildlife documentary shot on a rainforest floor: a male satin bowerbird hops along a neat avenue built from two parallel walls of thin upright sticks. The ground in front is covered with carefully arranged bright blue things: blue feathers, blue berries and blue flower petals. He picks up a blue petal and moves it to a better spot. Golden late-afternoon sunlight through the trees, shallow depth of field, slow gentle camera push-in, natural realistic colours."
+    }
+  ]
+}

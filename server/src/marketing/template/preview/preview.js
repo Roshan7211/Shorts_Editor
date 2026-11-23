@@ -39,7 +39,11 @@
   };
 
   // ─── Layout ───
-  const captionTop = Math.round(92 * k);
+  // Full screen: the recording fills the picture, as App Review requires of
+  // an App Preview (Guideline 2.3.4): no floating card, no drawn status bar or
+  // home indicator, nothing that reads as a device.
+  const full = P.frame === 'fullscreen';
+  const captionTop = Math.round((full ? 132 : 92) * k);
   const screenRatio = P.screen.height / P.screen.width;
   let cardTop = Math.round((P.phone ? 372 : 330) * k);
   let cardH = H - cardTop - Math.round(58 * k);
@@ -47,6 +51,11 @@
   if (cardW > W * 0.8) {
     cardW = W * 0.8;
     cardH = cardW * screenRatio;
+  }
+  if (full) {
+    cardTop = 0;
+    cardH = H;
+    cardW = W;
   }
   const cardLeft = (W - cardW) / 2;
   const pt = cardW / P.screen.width; // One point of the device's screen.
@@ -154,7 +163,7 @@
   }
 
   // ─── Scenes: a card of the recording and a caption each ───
-  const radius = (P.phone ? 55 : 18) * pt;
+  const radius = full ? 0 : (P.phone ? 55 : 18) * pt;
   const cards = [];
   const captions = [];
   for (const [i, s] of scenes.entries()) {
@@ -163,20 +172,22 @@
     Object.assign(card.style, {
       left: `${cardLeft}px`, top: `${cardTop}px`, width: `${cardW}px`, height: `${cardH}px`,
       borderRadius: `${radius}px`, zIndex: String(10 + i),
-      boxShadow: `0 ${70 * k}px ${130 * k}px rgba(25,8,0,0.55), 0 ${22 * k}px ${46 * k}px rgba(25,8,0,0.35)`,
+      boxShadow: full
+        ? 'none'
+        : `0 ${70 * k}px ${130 * k}px rgba(25,8,0,0.55), 0 ${22 * k}px ${46 * k}px rgba(25,8,0,0.35)`,
     });
     const zoom = document.createElement('div');
     zoom.className = 'zoom';
     const img = document.createElement('img');
     zoom.appendChild(img);
     card.appendChild(zoom);
-    if (P.statusBar) {
+    if (P.statusBar && !full) {
       const sb = document.createElement('div');
       sb.className = 'status';
       sb.innerHTML = statusBar();
       card.appendChild(sb);
     }
-    if (P.phone) {
+    if (P.phone && !full) {
       const home = document.createElement('div');
       home.className = 'home';
       Object.assign(home.style, {
@@ -187,11 +198,13 @@
     }
     const sheen = document.createElement('div');
     sheen.className = 'sheen';
-    card.appendChild(sheen);
-    const edge = document.createElement('div');
-    edge.className = 'edge';
-    edge.style.boxShadow = `inset 0 0 0 ${2 * k}px rgba(255,255,255,0.22)`;
-    card.appendChild(edge);
+    if (!full) {
+      card.appendChild(sheen);
+      const edge = document.createElement('div');
+      edge.className = 'edge';
+      edge.style.boxShadow = `inset 0 0 0 ${2 * k}px rgba(255,255,255,0.22)`;
+      card.appendChild(edge);
+    }
     stage.appendChild(card);
     cards.push({ el: card, zoom, img, sheen, src: '' });
 
@@ -264,8 +277,22 @@
       }
     }
     cap.append(eyebrow, rule, head);
-    stage.appendChild(cap);
+    // Without captions it is built but never shown, so the timing code
+    // stays the same.
+    if (P.captions !== false) stage.appendChild(cap);
     captions.push({ el: cap, eyebrow, dashL, dashR, bead, words, seams });
+  }
+
+  // In full screen the captions sit over the recording, on a soft scrim so
+  // they read against any screen.
+  if (full && P.captions !== false) {
+    const scrim = document.createElement('div');
+    Object.assign(scrim.style, {
+      position: 'absolute', left: '0', right: '0', top: '0', height: `${600 * k}px`, zIndex: '90',
+      pointerEvents: 'none',
+      background: `linear-gradient(180deg, ${C.bottom} 0%, ${C.bottom} 74%, ${C.bottom}00 100%)`,
+    });
+    stage.appendChild(scrim);
   }
 
   // ─── Sound cues, read by the server for the soundtrack ───
@@ -281,6 +308,12 @@
     const inStart = i ? s.start - T / 2 : 0;
     const outEnd = i < last ? s.end + T / 2 : P.duration + 1;
     if (t < inStart || t > outEnd) return null;
+    if (full) {
+      // A plain dissolve, as Apple recommends for previews: the next
+      // recording fades in over this one, which stays put underneath.
+      const opacity = i > 0 ? easeInOut(clamp((t - inStart) / T)) : 1;
+      return { tx: 0, ty: 0, tz: 0, rx: 0, ry: 0, opacity, scale: 1 };
+    }
     let tx = 0, ty = 0, tz = 0, turn = 0, rx = 0, ry = 0, opacity = 1, scale = 1;
     // Arriving: the first card rises in, tipped back; the others turn in like
     // the next face of a cube.
@@ -374,7 +407,7 @@
         `rotateX(${st.rx}deg) rotateY(${st.ry}deg) scale(${st.scale})`;
       // Zooming in on the action, eased in at the start of the scene.
       const s = scenes[i];
-      const f = s.focus;
+      const f = full ? null : s.focus;
       if (f) {
         const z = 1 + (f.zoom - 1) * easeInOut((t - s.start + 0.15) / 1.1);
         c.zoom.style.transformOrigin = `${f.x * 100}% ${f.y * 100}%`;

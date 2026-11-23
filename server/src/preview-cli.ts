@@ -3,7 +3,12 @@ import path from 'node:path';
 import { makeAppPreview, type PreviewSpec } from './marketing/preview.js';
 
 /**
- * `npm run preview -- <spec.json> [--frame iphone] [--social] [--stills]`
+ * `npm run preview -- <spec.json> [--frame iphone|fullscreen] [--no-captions] [--social] [--stills]`
+ *
+ * --frame fullscreen is the one App Review accepts as an App Preview: the
+ * recording fills the whole picture, with captions over it and plain 2D
+ * transitions — no floating card, drawn status bar or home indicator, which
+ * App Review reads as a device frame (Guideline 2.3.4).
  *
  * --social makes the 1080x1920 cut for Reels, Shorts, TikTok and Google Play:
  * the recording on the 3D iPhone, with a cartoon hand doing the tapping.
@@ -29,6 +34,7 @@ spec.font = abs(spec.font);
 for (const s of spec.scenes) s.clip = abs(s.clip)!;
 const frameAt = process.argv.indexOf('--frame');
 if (frameAt > 0) spec.frame = process.argv[frameAt + 1] as PreviewSpec['frame'];
+if (process.argv.includes('--no-captions')) spec.captions = false;
 if (process.argv.includes('--social')) {
   spec.device = 'social';
   spec.frame = 'iphone';

@@ -31,6 +31,13 @@ mkdir -p "$KOKORO"
 [ -f "$KOKORO/kokoro-v1.0.int8.onnx" ] || curl -fsSL -o "$KOKORO/kokoro-v1.0.int8.onnx" "$RELEASE/kokoro-v1.0.int8.onnx"
 [ -f "$KOKORO/voices-v1.0.bin" ] || curl -fsSL -o "$KOKORO/voices-v1.0.bin" "$RELEASE/voices-v1.0.bin"
 
+# Emoji for the Shorts: Google's Noto Color Emoji (SIL Open Font License 1.1), used instead of the system's,
+# whose artwork has no published licence for use in videos.
+FONTS="$ROOT/vendor/fonts"
+mkdir -p "$FONTS"
+[ -f "$FONTS/NotoColorEmoji.ttf" ] || curl -fsSL -o "$FONTS/NotoColorEmoji.ttf" "https://raw.githubusercontent.com/google/fonts/main/ofl/notocoloremoji/NotoColorEmoji-Regular.ttf"
+[ -f "$FONTS/NotoColorEmoji-OFL.txt" ] || curl -fsSL -o "$FONTS/NotoColorEmoji-OFL.txt" "https://raw.githubusercontent.com/google/fonts/main/ofl/notocoloremoji/OFL.txt"
+
 # espeak-ng silently drops long data paths, and the venv's copy sits too deep
 # to be found. A copy at a shorter path is what makes phonemisation work.
 DATA="$("$VENV/bin/python" -c 'import espeakng_loader; print(espeakng_loader.get_data_path())')"

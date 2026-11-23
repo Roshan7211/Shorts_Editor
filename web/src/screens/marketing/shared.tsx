@@ -36,6 +36,7 @@ export const WORLDS: { id: AdTheme['world']; label: string; hint: string }[] = [
   { id: 'office', label: 'Office', hint: 'A studio wall: a split-flap board over a desk' },
   { id: 'gallery', label: 'Gallery', hint: 'Your best work hung as exhibits, lit one by one' },
   { id: 'street', label: 'High street', hint: 'A rainy high street after closing: a shop for each scene' },
+  { id: 'bedroom', label: 'Bedroom', hint: 'Hand shadows on a wall that come alive (Shadow Duel)' },
 ];
 
 export const newSeed = () => 1 + Math.floor(Math.random() * 2_000_000_000);

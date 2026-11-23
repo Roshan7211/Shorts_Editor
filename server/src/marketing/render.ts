@@ -54,11 +54,17 @@ const THREE_ADDONS = [
   'objects/Reflector.js',
   'loaders/FontLoader.js',
   'geometries/TextGeometry.js',
+  // The bedroom world: the game's own models, and hands built round their joints.
+  'loaders/GLTFLoader.js',
+  'utils/BufferGeometryUtils.js',
+  'utils/SkeletonUtils.js',
+  'geometries/ConvexGeometry.js',
+  'math/ConvexHull.js',
 ];
 /** The template's own files, copied into every render folder. */
 const TEMPLATE_FILES = [
   'index.html', 'ad.js', 'common3d.js', 'atmosphere.js', 'cloth.js', 'icons3d.js', 'phone3d.js', 'world3d.js', 'sky-world.js',
-  'studio-world.js', 'maths-world.js', 'table-world.js', 'office-world.js', 'gallery-world.js', 'street-world.js',
+  'studio-world.js', 'maths-world.js', 'table-world.js', 'office-world.js', 'gallery-world.js', 'street-world.js', 'shadow-hands.js', 'gltf-specgloss.js', 'bedroom-world.js', 'haveli-world.js',
 ];
 /**
  * The stores' own badges, shown unmodified on the end card for the stores the
@@ -153,7 +159,7 @@ async function prepareAssets(job: AdJob, plan: AdPlan, renderDir: string) {
       ]);
     }
     const p: PreparedImage = { src: `../assets/${name}`, w: img.width, h: img.height };
-    if (img.captured && /^captured\/web-/.test(img.label)) {
+    if (img.captured && /^captured\/(web|app)-/.test(img.label)) {
       p.statusBar = true;
       Object.assign(p, await edgeColors(img.path, assets, key));
       keep.add(`edge-${key}.json`);
@@ -257,7 +263,7 @@ async function prepareAssets(job: AdJob, plan: AdPlan, renderDir: string) {
   // The photographed materials (grass, wood, bark, fabric weave) of the worlds built from them.
   let textures: string | null = null;
   const texDir = path.join(PATHS.assets, 'textures');
-  if ((plan.theme?.world === 'sky' || plan.theme?.world === 'table') && fs.existsSync(texDir)) {
+  if ((plan.theme?.world === 'sky' || plan.theme?.world === 'table' || plan.theme?.world === 'haveli') && fs.existsSync(texDir)) {
     fs.mkdirSync(path.join(assets, 'textures'), { recursive: true });
     for (const f of fs.readdirSync(texDir).filter((n) => n.endsWith('.jpg'))) {
       const from = path.join(texDir, f);
@@ -361,7 +367,8 @@ export async function openAd(
   try {
     const page = await browser.newPage();
     await page.setViewport({ ...size, deviceScaleFactor: 1 });
-    await page.goto('file://' + path.join(dir, 'index.html'), { waitUntil: 'load' });
+    // A scene that builds its textures as it loads (Boaty's sea, sky and steel) can take a few minutes on this Mac.
+    await page.goto('file://' + path.join(dir, 'index.html'), { waitUntil: 'load', timeout: 300_000 });
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
     await page.evaluate(() => (globalThis as unknown as { AD_READY: Promise<boolean> }).AD_READY);
@@ -435,15 +442,18 @@ export async function renderFrames(
   const sub = motionBlur ? 2 : 1;
   const rate = FPS * sub;
   const total = Math.round(duration * rate);
-  const blend = sub > 1 ? ['-vf', `tmix=frames=${sub},fps=${FPS}`] : [];
+  // Chrome's JPEGs are full-range BT.601; Reels, Shorts and TikTok expect video range BT.709, and
+  // re-encode anything else on their own guess, which can wash the blacks out or crush them.
+  const filters = [...(sub > 1 ? [`tmix=frames=${sub}`, `fps=${FPS}`] : []), 'scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709', 'format=yuv420p'];
   const ff = spawn(
     FFMPEG,
     [
       '-hide_banner', '-loglevel', 'error', '-y',
       '-f', 'image2pipe', '-framerate', String(rate), '-c:v', 'mjpeg', '-i', '-',
-      ...blend,
+      '-vf', filters.join(','),
       // Grain and light leaks need the bitrate; veryfast leaves the CPU to Chrome.
       '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', '-profile:v', 'high',
+      '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
       '-r', String(FPS), out,
     ],
     { stdio: ['pipe', 'ignore', 'pipe'] },

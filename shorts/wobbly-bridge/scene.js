@@ -151,7 +151,7 @@ function swayAt(t, shot) {
 const over = document.getElementById('over');
 const el = (style, parent = over, html = '') => { const d = document.createElement('div'); Object.assign(d.style, { position: 'absolute', ...style }); d.innerHTML = html; parent.appendChild(d); return d; };
 // In single quotes, so it can go inside a style="" attribute as well as a style object.
-const FONT = "'Montserrat', 'Arial Rounded MT Bold', sans-serif";
+const FONT = "'Montserrat', 'Arial Rounded MT Bold', 'Noto Color Emoji', sans-serif";
 const YELLOW = '#ffe14a', RED = '#ff6f61', GREEN = '#57f2a2';
 const showCaption = captions(LINES, shown, clock, { colours: [RED, YELLOW, YELLOW, YELLOW, YELLOW, RED, YELLOW, YELLOW, RED, YELLOW, YELLOW, GREEN, YELLOW], top: 1210, skip: [0] });
 

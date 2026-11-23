@@ -98,7 +98,7 @@ function guardPalette(p: Partial<AdPalette>, fallback?: AdPalette): AdPalette {
 
 const KINDS: AdSceneKind[] = ['hero', 'statement', 'carousel', 'wall', 'device', 'features', 'icons', 'end'];
 const MOODS: AdMoodName[] = ['clear', 'overcast', 'rain', 'golden', 'night'];
-const WORLDS: AdTheme['world'][] = ['sky', 'studio', 'maths', 'table', 'office', 'gallery', 'street'];
+const WORLDS: AdTheme['world'][] = ['sky', 'studio', 'maths', 'table', 'office', 'gallery', 'street', 'bedroom', 'haveli'];
 const PROPS = ['clothesline', 'uk'];
 
 /** Tidy text to at most `max` characters, cutting at a word boundary rather than mid-word. */
@@ -520,7 +520,8 @@ export function sanitisePlan(input: AdPlan, profile: AdProfile, brief: AdBrief, 
     palette: guardPalette(input.palette ?? previous?.palette ?? {}, brandPalette(profile.colors)),
     typography,
     scenes: [...body, end],
-    caption: typeof input.caption === 'string' ? input.caption.slice(0, 800) : (previous?.caption ?? ''),
+    // Instagram's limit (TikTok allows more): room for a full credits line under CC BY.
+    caption: typeof input.caption === 'string' ? input.caption.slice(0, 2200) : (previous?.caption ?? ''),
     author: previous?.author ?? 'edited',
     ...(sanitiseTheme(input.theme) ?? (previous?.theme ? { theme: previous.theme } : {})),
   };

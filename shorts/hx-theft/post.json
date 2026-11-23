@@ -1,0 +1,15 @@
+{
+ "label": "HEXAVO Phone trick #1: two settings that protect a stolen phone",
+ "account": "TikTok @hexavo.co.uk + Instagram",
+ "tiktok": {
+  "caption": "2 phone settings that make a stolen phone much harder to use 🔒 Check yours today.\n\nAndroid: Settings > Google > All services > Theft protection. Turn on Theft Detection Lock and Remote Lock (lock it from android.com/lock with your verified number).\niPhone: Settings > Face ID & Passcode > Stolen Device Protection (needs a passcode, Face ID or Touch ID, Find My and two-factor authentication).\n\nMenu names can vary; if an option is greyed out, your phone doesn't support it (not on Android Go phones or tablets). Sources: Google and Apple support pages; Mayor of London, Feb 2026.\niPhone is a trademark of Apple Inc. Android is a trademark of Google LLC.\n\n#phonetips #techtips #learnontiktok #london #iphonetips #androidtips"
+ },
+ "instagram": {
+  "caption": "Save this before you need it 🔖\n\nTwo settings that make a stolen phone much harder to use:\n\n📱 Android\nSettings > Google > All services > Theft protection\n✅ Theft Detection Lock: locks the screen by itself if it senses a snatch\n✅ Remote Lock: lock it from any phone at android.com/lock with your verified number\n\n📱 iPhone\nSettings > Face ID & Passcode > Stolen Device Protection\n✅ Away from home or work, saved passwords and erasing the phone need your face or fingerprint, not just the passcode, and changing the passcode means a one-hour wait\n(Needs a passcode, Face ID or Touch ID, Find My and two-factor authentication.)\n\nOver 70,000 phones were stolen in London in 2025 (Mayor of London, Feb 2026). Send this to someone who needs it.\n\nMenu names can vary by phone; a greyed-out option means it isn't supported (not on Android Go phones or tablets). Sources: Google and Apple support pages.\niPhone is a trademark of Apple Inc. Android is a trademark of Google LLC.\n\n#phonetips #techtips #phonesecurity #london #iphonetips #androidtips #hexavo"
+ },
+ "upload": {
+  "aiLabel": "ON (AI voice)",
+  "cover": "hx-theft-cover.jpg (the headline frame)",
+  "music": "own soundtrack (already in the video): tick the music usage confirmation if asked"
+ }
+}

@@ -43,6 +43,7 @@ export const AD_MOODS: { id: AdMood; label: string }[] = [
   { id: 'cafe', label: 'Café — nylon guitar, double bass, brushes and snaps' },
   { id: 'gallery', label: 'Gallery — solo piano, strings and cello, in a hall' },
   { id: 'lofi', label: 'Lo-fi — electric piano, dusty swung drums and vinyl, for a rainy night' },
+  { id: 'whimsy', label: 'Whimsy — celesta, pizzicato strings and glockenspiel, building to a bouncy beat' },
   { id: 'calm', label: 'Calm — pads and plucks, no drums' },
   { id: 'none', label: 'No music' },
 ];
@@ -55,6 +56,8 @@ export function moodFor(mood: AdMood, plan: AdPlan): Exclude<AdMood, 'auto'> {
   if (plan.theme?.world === 'office') return 'upbeat';
   if (plan.theme?.world === 'gallery') return 'gallery';
   if (plan.theme?.world === 'street') return 'lofi';
+  if (plan.theme?.world === 'bedroom') return 'whimsy';
+  if (plan.theme?.world === 'haveli') return 'desi';
   if (plan.theme?.world === 'sky') return plan.typography === 'elegant' ? 'calm' : 'upbeat';
   return plan.typography === 'elegant' ? 'luxe' : plan.typography === 'bold' ? 'upbeat' : 'pulse';
 }
@@ -90,6 +93,12 @@ export interface AdEvents {
   swishes?: number[];
   bells?: number[];
   buzzes?: number[];
+  /** A lamp switched on; magic (a shadow coming alive); something heavy landing. */
+  clicks?: number[];
+  magic?: number[];
+  thuds?: number[];
+  /** Recorded sounds from the ad's own `captures/sounds/`: [seconds, name, gain]. */
+  samples?: [number, string, number][];
 }
 
 export function isKokoroAvailable(): boolean {

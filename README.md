@@ -138,6 +138,19 @@ alike:
   (its next labels) swings in the window, and on the end card its neon OPEN
   sign strikes, the card on the door turns from CLOSED to OPEN and the bell
   rings.
+- *Bedroom* (`bedroom-world.js`, `shadow-hands.js`) for Shadow Duel, the
+  hand-shadow puppet game: a bedroom at night lit by one low lamp. Each
+  scene's first label names one of the game's puppets; a pair of 3D hands,
+  built round the 21 joints the game's own hand rig solves for that pose (its
+  C# ported number for number, its puppet library converted to JSON), casts
+  the real shadow on the wall. The shadow then comes out of the wall as the
+  game's own animal (black and flat, filling out and taking its colours) and
+  the camera holds on the shadow until it does, then follows it (a shot's
+  `hold` and `arrive`), framing it from its measured size. Animals stay in the
+  room; a scene labelled `zoo` brings in the rest under the big light. The
+  furniture, textures, animals and their calls are the game's, staged by the
+  ad into `captures/bedroom/` and `captures/sounds/`; `gltf-specgloss.js`
+  reads the older Sketchfab materials three.js no longer does.
 
 Every frame goes through a lens: ambient occlusion, depth of field focused on
 the subject of the shot, a glow on real highlights, a colour grade and a slight
@@ -165,7 +178,7 @@ are shown (`assets/badges/`, unmodified, per Apple's and Google's rules).
 
 **Sound.** Kokoro (Apache-2.0) reads the voiceover. The soundtrack is written
 for each ad by `server/scripts/ad-music.py` — nothing is licensed, so nothing
-can be claimed. A mood is a family (Luxe, Desi, Upbeat, Pulse, Café, Gallery, Lo-fi, Calm),
+can be claimed. A mood is a family (Luxe, Desi, Upbeat, Pulse, Café, Gallery, Lo-fi, Whimsy, Calm),
 not a track: the key, chords, melody, drum pattern and instruments come from the
 ad's own seed, so no two ads share a piece, and *Auto* picks the family from
 the ad's world and type. It is scored to the picture at 120 BPM, with every
@@ -184,7 +197,11 @@ scene before the end card and resolves on it, and the footsteps between
 exhibits and the lights switching on are heard in the room. Lo-fi is a worn
 electric piano on minor sevenths, a half-time beat swung lazily, a sub bass
 and a record's crackle, all on wavering tape, with the street under it: rain,
-cars through the wet, a neon sign and a shop bell. A voice-only
+cars through the wet, a neon sign and a shop bell. Whimsy is a music box come
+to life: celesta and glockenspiel over pizzicato strings, with a bouncy beat
+that is there from the first second and grows with each scene to a peak just
+before the end card; a world can add a lamp's click, a magic run up the bells,
+a heavy thud and recorded calls from the ad's own `captures/sounds/`. A voice-only
 version is written alongside, for posting over a trending sound.
 
 **Rendering.** Headless Chrome draws each frame on the GPU, about 0.3s a frame
@@ -261,7 +278,7 @@ server/src/
     template/          the page Chrome renders: ad.js (scenes and text), world3d.js (camera,
                        moods, lens, props), sky-world.js, atmosphere.js, cloth.js,
                        studio-world.js, maths-world.js, table-world.js, office-world.js, gallery-world.js, street-world.js,
-                       phone3d.js, common3d.js
+                       bedroom-world.js, shadow-hands.js, gltf-specgloss.js, phone3d.js, common3d.js
 server/scripts/        ad-voice.py, ad-music.py
 web/src/screens/       Marketing.tsx and marketing/*
 assets/                display fonts (SIL OFL), store badges, photographed textures (CC0)

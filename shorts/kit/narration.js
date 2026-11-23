@@ -25,11 +25,33 @@ export function timeline(VOICE, { lead = 0.12, gap = 0.3, pauses = {} } = {}) {
 }
 
 /**
+ * NOT FOR NEW SHORTS: viewers saw these push-ins as zooming in and out for no reason. Kept only so Pig War and
+ * La Tomatina, which went out with them, still render the same. New picture changes must be real shots or moves
+ * that follow the action.
+ *
+ * A push-in on every other caption: from the line's second caption on, the lens tightens by `amount` over a tenth
+ * of a second and lets go at the next, so the picture changes every couple of seconds even within one shot.
+ * Returns the factor to multiply the shot's field of view by (1 on a line's first caption).
+ */
+export function punchIn(VOICE, clock, t, amount = 0.12) {
+  const line = clock.starts.findLastIndex((s) => s <= t);
+  if (line < 0) return 1;
+  const caps = VOICE[line].captions;
+  let k = 0;
+  while (k + 1 < caps.length && clock.C(line, k + 1) <= t) k++;
+  if (k === 0) return 1;
+  const e = clamp(prog(t, clock.C(line, k), clock.C(line, k) + 0.1));
+  return k % 2 ? 1 - amount * e : 1 - amount + amount * e;
+}
+
+/**
  * The captions. `colours[i]` is what line i's *starred* words are coloured; `extra` adds captions that are not
  * spoken ({from, to, html}); `skip` lists lines the scene shows in its own way (a headline, say), which get no
  * caption. Returns update(t), to be called every frame.
  */
-export function captions(LINES, shown, clock, { colours = [], top = 1186, size = 72, font = '"Montserrat", "Arial Rounded MT Bold", sans-serif', ink = '#080b22', extra = [], skip = [] } = {}) {
+export function captions(LINES, shown, clock, { colours = [], top = 1186, size = 72, font = '"Montserrat", "Arial Rounded MT Bold", "Noto Color Emoji", sans-serif', ink = '#080b22', extra = [], skip = [] } = {}) {
+  // Emoji from the open-licence font, whatever text face the scene asks for.
+  if (!font.includes('Noto Color Emoji')) font = font.replace(/(,\s*(sans-serif|serif))?\s*$/, ', "Noto Color Emoji"$1');
   const box = document.createElement('div');
   Object.assign(box.style, { position: 'absolute', left: '240px', right: '240px', top: `${top}px`, textAlign: 'center', textWrap: 'balance', fontFamily: font, fontWeight: '800', fontSize: `${size}px`, lineHeight: '1.08', textTransform: 'uppercase', letterSpacing: '-.01em', transformOrigin: '50% 30%' });
   const edge = document.createElement('div'), face = document.createElement('div');

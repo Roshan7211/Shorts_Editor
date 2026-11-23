@@ -30,6 +30,8 @@ import { buildTable, tableMoods } from './table-world.js';
 import { buildOffice, officeMoods } from './office-world.js';
 import { buildGallery, galleryMoods } from './gallery-world.js';
 import { buildStreet, streetMoods } from './street-world.js';
+import { buildBedroom, bedroomMoods } from './bedroom-world.js';
+import { buildHaveli, haveliMoods } from './haveli-world.js';
 import { tubeIcon } from './icons3d.js';
 
 const W = 1080, H = 1920, FOV = 35;
@@ -150,7 +152,9 @@ const pxToUnits = (px, depth) => (px / H) * 2 * depth * Math.tan((FOV * Math.PI)
  * shot may set how long its glide to the next takes, and a `lift`: how high
  * the camera arcs on the way, to fly over what it is leaving; and `turn`:
  * that it swings round on the way rather than sliding its gaze across, for a
- * camera that faces one side of a street and then the other.
+ * camera that faces one side of a street and then the other; and `hold`:
+ * seconds to stay on the first framing before moving, for a shot that waits
+ * for something to happen before it follows it.
  */
 function cameraPath(scenes, shotFor) {
   const keys = [];
@@ -158,6 +162,9 @@ function cameraPath(scenes, shotFor) {
     const shot = shotFor(s, i);
     const glide = i === scenes.length - 1 ? 0 : Math.min(shot.glide ?? 0.55, (s.end - s.start) * (shot.glide ? 0.3 : 0.2));
     keys.push({ t: s.start, ...shot.from });
+    if (shot.hold) keys.push({ t: Math.min(s.end - glide - 0.2, s.start + shot.hold), ...shot.from });
+    // ...and `arrive`: seconds to reach the second framing after the hold, then stay on it.
+    if (shot.hold && shot.arrive && s.start + shot.hold + shot.arrive < s.end - glide - 0.1) keys.push({ t: s.start + shot.hold + shot.arrive, ...shot.to });
     keys.push({ t: s.end - glide, ...shot.to, lift: shot.lift || 0, turn: Boolean(shot.turn) });
   });
   const pos = V(0, 0, 0), look = V(0, 0, 0);
@@ -244,10 +251,10 @@ export async function createWorld(canvas, AD, { icons, layout }) {
     : null;
   const ctx = { scene, P, rand: rng(theme.seed), theme, scenes, camera, logo, name: AD.name, renderer, hud, icons };
 
-  const moods = moodBlender(scenes, { sky: () => SKY_MOODS, maths: mathsMoods, table: tableMoods, office: officeMoods, gallery: galleryMoods, street: streetMoods }[theme.world]?.(P) ?? studioMoods(P));
+  const moods = moodBlender(scenes, { sky: () => SKY_MOODS, maths: mathsMoods, table: tableMoods, office: officeMoods, gallery: galleryMoods, street: streetMoods, bedroom: bedroomMoods, haveli: haveliMoods }[theme.world]?.(P) ?? studioMoods(P));
   ctx.moodAt = moods;
   ctx.textures = AD.textures;
-  const world = await ({ sky: buildSky, maths: buildMaths, table: buildTable, office: buildOffice, gallery: buildGallery, street: buildStreet }[theme.world] ?? buildStudio)(ctx);
+  const world = await ({ sky: buildSky, maths: buildMaths, table: buildTable, office: buildOffice, gallery: buildGallery, street: buildStreet, bedroom: buildBedroom, haveli: buildHaveli }[theme.world] ?? buildStudio)(ctx);
   const path = cameraPath(scenes, world.shotFor || ((s) => world.shots[s.kind] || world.shots.hero));
 
   // Props: glossy material shared by the tiles; the line icons are white.
@@ -348,7 +355,8 @@ export async function createWorld(canvas, AD, { icons, layout }) {
     for (const p of props) {
       const s = p.scene;
       const lt = t - s.start;
-      const on = t > s.start - 0.3 && t < s.end + 0.3;
+      // On from its own entrance, not before: a prop waiting at a fraction of its size reads as a stray chip.
+      const on = t > s.start + p.delay - 0.02 && t < s.end + 0.3;
       p.g.visible = on;
       p.shadow.visible = on;
       if (!on) continue;
@@ -362,10 +370,11 @@ export async function createWorld(canvas, AD, { icons, layout }) {
       const idle = lt * (p.kind === 'icon' ? 1.3 : 1.1) + (p.n || 0);
       p.g.rotation.set(
         (1 - inP) * 1.1 + Math.sin(idle) * 0.12,
-        (1 - inP) * (p.kind === 'icon' ? -2.4 : -1.6) + Math.sin(idle * 0.8) * 0.28 + out * 2.2,
+        // The icon turns in by under a right angle, so it never shows its thin edge as it grows.
+        (1 - inP) * (p.kind === 'icon' ? -0.9 : -1.6) + Math.sin(idle * 0.8) * 0.28 + out * 2.2,
         (1 - inP) * -0.3,
       );
-      const scale = Math.max(0.001, (0.4 + 0.6 * clamp(inP)) * (1 - out));
+      const scale = Math.max(0.001, (0.15 + 0.85 * clamp(inP)) * (1 - out));
       p.g.scale.setScalar(scale);
       p.shadow.position.copy(p.g.position).add(V(p.size * 0.1 * scale, -p.size * 0.14 * scale, -p.size * 0.45));
       p.shadow.scale.setScalar(scale);

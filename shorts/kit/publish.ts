@@ -234,6 +234,17 @@ async function setThumbnail(id: string, cover: string) {
   console.log(`  thumbnail not set (${res.status}${why ? `: ${why}` : ''}); pick the opening frame in Studio instead`);
 }
 
+/** Moves an uploaded, still-private video's scheduled publish time (status is replaced whole, so it is resent). */
+export async function reschedule(id: string, when: Date, syntheticMedia = true) {
+  const res = await fetch('https://www.googleapis.com/youtube/v3/videos?part=status', {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${await accessToken()}`, 'Content-Type': 'application/json; charset=UTF-8' },
+    body: JSON.stringify({ id, status: { privacyStatus: 'private', publishAt: when.toISOString(), selfDeclaredMadeForKids: false, containsSyntheticMedia: syntheticMedia, embeddable: true, license: 'youtube' } }),
+  });
+  if (!res.ok) throw new Error(`YouTube would not change the time: ${res.status} ${await res.text()}`);
+  return (await res.json()) as { status: { publishAt?: string; privacyStatus: string } };
+}
+
 // ---- the post -----------------------------------------------------------------------------------------------
 
 export async function publish(name: string, flags: string[]) {

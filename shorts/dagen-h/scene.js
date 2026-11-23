@@ -266,7 +266,7 @@ props.add(earth);
 
 const over = document.getElementById('over');
 const el = (style, parent = over, html = '') => { const d = document.createElement('div'); Object.assign(d.style, { position: 'absolute', ...style }); d.innerHTML = html; parent.appendChild(d); return d; };
-const FONT = "'Montserrat', 'Arial Rounded MT Bold', sans-serif";
+const FONT = "'Montserrat', 'Arial Rounded MT Bold', 'Noto Color Emoji', sans-serif";
 const YELLOW = '#ffd21f', RED = '#ff6f61', BLUE = '#8fc3ff', GREEN = '#7ee2a8';
 const showCaption = captions(LINES, shown, clock, { colours: [YELLOW, RED, BLUE, RED, RED, YELLOW, YELLOW, YELLOW, GREEN, RED, GREEN, YELLOW], top: 1210, skip: [0] });
 

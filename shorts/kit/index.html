@@ -13,11 +13,14 @@
 -->
 <script type="importmap">{ "imports": { "three": "./three/three.module.js", "three/addons/": "./three/addons/", "cannon-es": "./cannon-es.js" } }</script>
 <style>
+/* Emoji come from Noto Color Emoji (SIL OFL 1.1), copied in by make.ts, never from the system's emoji font, whose
+   artwork has no published licence for videos. Every font stack on the page ends with it. */
+@font-face { font-family: "Noto Color Emoji"; src: url("NotoColorEmoji.ttf") format("truetype"); }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { width: 1080px; height: 1920px; overflow: hidden; background: #111; }
 #world { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
 /* Words over the picture. Tall phones crop the sides and Shorts covers the top and the bottom fifth: text stays in the middle 840px, between 200 and 1500. */
-#over { position: absolute; inset: 0; font-family: "Arial Rounded MT Bold", "Helvetica Neue", sans-serif; color: #fff; pointer-events: none; }
+#over { position: absolute; inset: 0; font-family: "Arial Rounded MT Bold", "Helvetica Neue", "Noto Color Emoji", sans-serif; color: #fff; pointer-events: none; }
 #over .line { position: absolute; left: 120px; right: 120px; text-align: center; font-weight: 700; text-shadow: 0 4px 18px rgba(0, 0, 0, .35); }
 </style>
 </head>

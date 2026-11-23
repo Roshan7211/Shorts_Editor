@@ -99,7 +99,7 @@ let frameTime = 0;
  * film: { grain, vignette, aberration, warmth, saturation, contrast } for a camera's look over the finished frame, or nothing.
  * softShadows: shadows with soft, photographic edges; shadowMap: their resolution.
  */
-export function createStage({ fov = 30, tint = '#ffe8f1', backdrop = ['#cfd9ff', '#ffe3ee'], envIntensity = 0.55, hemi = ['#ffffff', '#ffc9dd', 0.7], key = { color: '#fff6ee', intensity: 2.1, position: [-6, 14, 9] }, shadow = 10, lens = null, bloom = [0.14, 0.5, 1.15], ao = null, film = null, softShadows = false, shadowMap = 2048 } = {}) {
+export function createStage({ fov = 30, tint = '#ffe8f1', backdrop = ['#cfd9ff', '#ffe3ee'], envIntensity = 0.55, hemi = ['#ffffff', '#ffc9dd', 0.7], key = { color: '#fff6ee', intensity: 2.1, position: [-6, 14, 9] }, shadow = 10, lens = null, bloom = null, ao = null, film = null, softShadows = false, shadowMap = 2048 } = {}) {
   const canvas = document.getElementById('world');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(1);
@@ -145,7 +145,8 @@ export function createStage({ fov = 30, tint = '#ffe8f1', backdrop = ['#cfd9ff',
   }
   const bokeh = lens ? new BokehPass(scene, camera, lens) : null;
   if (bokeh) composer.addPass(bokeh);
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), ...bloom));
+  // A bloom of strength 0 (or none) isn't added at all, so nothing can glow (Roshan, 13 Nov 2026: "always too much").
+  if (bloom && bloom[0] > 0) composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), ...bloom));
   composer.addPass(new OutputPass());
   if (film) {
     const pass = new ShaderPass(FILM);
@@ -173,10 +174,11 @@ export function words(text, y, size, style = {}) {
  * A narrated Short also gives `voice`, [{t, line}]: when each line of its script.js starts; and may give `music`,
  * {mood, seed, scenes: [{start, end, kind}], drops}, for ad-music.py to write under the voice.
  */
-export function finish({ duration, render, sounds = [], info = {}, loop = true, voice = [], music = null }) {
+export function finish({ duration, render, sounds = [], info = {}, loop = true, voice = [], music = null, mix = null }) {
   window.render = (t) => { frameTime = t; return render(t); };
   // `loop` tells the sound to fold what rings past the end back onto the start; a race, which ends, says no.
-  window.AD_EVENTS = { duration, events: sounds, loop, voice, ...(music ? { music } : {}) };
+  // `mix` is how sound.py balances a narrated Short: {voice: 'clear', sounds: 0.35} for the voice-first mix.
+  window.AD_EVENTS = { duration, events: sounds, loop, voice, ...(music ? { music } : {}), ...(mix ? { mix } : {}) };
   window.AD_INFO = info;
   window.AD_READY = Promise.resolve(true);
   const query = new URLSearchParams(location.search);

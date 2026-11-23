@@ -1,0 +1,21 @@
+{
+  "name": "cloud-test-i2v",
+  "width": 720,
+  "height": 1280,
+  "shots": [
+    {
+      "id": "s01",
+      "seed": 7,
+      "pick": "s01-2",
+      "still": "Ultra-realistic wildlife macro photograph of an adult male satin bowerbird (Ptilonorhynchus violaceus) perched on a mossy rainforest branch, three-quarter view, head turned slightly toward the camera. His whole plumage is glossy blue-black with a deep violet-purple sheen. His eyes have a striking bright violet-blue iris. His short, stout, pale ivory-yellow bill holds one small vivid blue feather. Feathers exquisitely detailed, individual barbs visible, natural specular sheen. Soft warm early-morning light from behind rims his head and back. Background: dense Australian rainforest understory, ferns and leaves as soft dark-green bokeh, nothing man-made. 100mm macro lens at f/2.8, natural colours, true-to-life contrast, clear air, subtle film grain.",
+      "motion": "The bowerbird slowly tilts his head and blinks; the blue feather in his beak trembles slightly; his throat feathers shift as he breathes. Gentle slow camera push-in. Background leaves sway softly. Realistic natural motion, wildlife documentary."
+    },
+    {
+      "id": "s02",
+      "seed": 11,
+      "pick": "s02-3",
+      "still": "Ultra-realistic low-angle wildlife photograph on an Australian rainforest floor. A small satin bowerbird bower: two short parallel rows of thin pale straw-coloured twigs pushed upright into the ground, curving inward toward each other, forming a narrow avenue only about thirty centimetres long and twenty centimetres high. At the open end, a small cleared patch of earth decorated with a few carefully placed bright blue objects: three blue feathers, a few blue berries and some blue flower petals. An adult male satin bowerbird, glossy blue-black with a violet sheen, violet eyes and a pale ivory bill, stands beside the bower holding a blue petal in his beak. Leaf litter, ferns and tree trunks behind in soft focus, warm late-afternoon sunlight filtering through the canopy, natural colours, realistic scale, clear air, 50mm lens at f/4.",
+      "motion": "The bowerbird hops forward, lowers his head and places the blue petal neatly among the other blue objects, then steps back to look at it. Slow gentle camera dolly forward at ground level. Soft dappled sunlight flickers. Realistic natural motion, wildlife documentary."
+    }
+  ]
+}

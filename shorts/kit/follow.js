@@ -21,6 +21,8 @@ const smooth = (x) => x * x * (3 - 2 * x);
 const back = (x) => { const c = 1.9; return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2; };
 
 export function followButton(over, { top = 1290, label = 'Follow for more', font = "'Montserrat', 'Arial Rounded MT Bold', sans-serif" } = {}) {
+  // Its finger and sparkles are emoji: they come from the open-licence font, whatever text face is asked for.
+  if (!font.includes('Noto Color Emoji')) font = `${font}, 'Noto Color Emoji'`;
   const div = (style, parent, html = '') => {
     const d = document.createElement('div');
     Object.assign(d.style, style);

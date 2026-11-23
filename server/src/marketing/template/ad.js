@@ -502,6 +502,17 @@
     const sub = el('div', 'center sub', layer, esc(s.sub));
     below(sub, head.box, 18);
     if (!phone3d) return buildCssDevice(s, i, layer, head, sub, D);
+    // Labels name each screen in a chip over the foot of the phone, and the phone is shown bigger.
+    const caps = (s.labels || []).filter(Boolean);
+    const chip = caps.length ? el('div', 'cap-chip', layer) : null;
+    if (chip) {
+      Object.assign(chip.style, {
+        position: 'absolute', left: '540px', top: '1408px', transform: 'translateX(-50%)', whiteSpace: 'nowrap',
+        background: '#FFFDF9', color: 'var(--primary)', fontSize: '46px', fontWeight: '700', padding: '20px 40px 20px 34px',
+        borderRadius: '999px', boxShadow: '0 14px 40px rgba(20,8,4,.38)', display: 'flex', alignItems: 'center', gap: '18px',
+      });
+    }
+    let chipText = '';
 
     // Each screen holds for a while, then the next swipes in over it. A
     // recording holds for as long as it plays; all holds stretch or shrink
@@ -582,8 +593,20 @@
         rz: lerp(-10, -2, land),
         // A little below the middle: the headline above it starts lower than the apps' own top bar.
         y: 60 + (1 - land) * 160 + Math.sin(lt * 1.6) * 8,
-        scale: 0.97 + 0.05 * turn,
+        scale: caps.length ? 1.1 + 0.03 * turn : 0.97 + 0.05 * turn,
       };
+      if (chip) {
+        // The chip changes with the screen: out as a screen swipes away, in with the next.
+        const shown = caps[Math.min(p > 0.5 ? cur + 1 : cur, caps.length - 1)] || '';
+        if (shown !== chipText) {
+          chipText = shown;
+          chip.innerHTML = `<span style="width:18px;height:18px;border-radius:50%;background:var(--accent);display:inline-block"></span>${esc(shown)}`;
+        }
+        const swap = p > 0 ? Math.abs(p - 0.5) * 2 : 1;
+        const inn = eBack(prog(lt, 0.6, 1.1));
+        chip.style.opacity = Math.min(inn, swap);
+        chip.style.transform = `translateX(-50%) scale(${(0.8 + 0.2 * inn) * (0.9 + 0.1 * swap)})`;
+      }
       floor.style.opacity = 0.8 * land;
       layer.querySelector('.phone3d').style.opacity = prog(lt, 0.05, 0.35);
 

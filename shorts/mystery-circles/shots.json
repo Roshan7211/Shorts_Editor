@@ -1,0 +1,126 @@
+{
+  "name": "mystery-circles",
+  "width": 480,
+  "height": 832,
+  "speaker": {
+    "engine": "turbo",
+    "ref": "narrator.wav"
+  },
+  "music": {
+    "mood": "gallery",
+    "seed": 1995,
+    "level": 0.24
+  },
+  "shots": [
+    {
+      "id": "s01",
+      "seed": 101,
+      "pick": "s01-1",
+      "line": "Divers kept finding these on the seabed. Perfect circles, two metres wide. And nobody knew who made them.",
+      "still": "Ultra-realistic underwater photograph looking down at a steep angle at a sandy seabed twenty-five metres deep. On the sand lies a perfect circular sculpture about two metres across: dozens of sharp, evenly spaced radial ridges and valleys like a sunflower or a mandala, surrounding a flat centre of fine sand with a delicate irregular maze pattern. Small white shell fragments sit along the ridge tops. Clear blue-green water, soft sunlight ripples across the sand, natural colours, wide-angle underwater camera, documentary realism.",
+      "motion": "The camera glides slowly forward and down toward the circle. The sand sculpture keeps exactly its shape: every ridge, shell and maze line stays fixed. Only the sunlight ripples and tiny drifting particles move. Realistic underwater documentary motion.",
+      "sfx": [
+        {
+          "kind": "whoosh",
+          "at": 0,
+          "dur": 1.4,
+          "gain": 0.35
+        }
+      ],
+      "motion_v1": "The camera sinks slowly and pushes down toward the circle. Sunlight ripples dance across the sand and tiny particles drift in the water. Realistic underwater documentary motion.",
+      "clip": "s01.mp4",
+      "until": 3.4,
+      "cuts": [
+        {
+          "at": 5.0,
+          "clip": "s06.mp4",
+          "until": 2.5,
+          "pick": "s06-1"
+        }
+      ]
+    },
+    {
+      "id": "s02",
+      "seed": 102,
+      "pick": "s02-2",
+      "line": "The builder? This fish. Smaller than your hand.",
+      "still": "Ultra-realistic underwater macro photograph of a small white-spotted pufferfish, about twelve centimetres long, slender and not inflated, light sandy-brown body covered in small white spots, pale belly, large dark eyes, hovering just above a sandy seabed and facing the camera. Soft blue water behind, gentle sunlight from above, sharp detail on its skin and fins, natural colours.",
+      "motion": "The little pufferfish hovers, its small fins fluttering fast, and turns slightly toward the camera. Gentle realistic underwater motion."
+    },
+    {
+      "id": "s03",
+      "seed": 103,
+      "pick": "s03-1",
+      "line": "No hands. No tools. Just fins.",
+      "still": "Ultra-realistic low-angle underwater close-up of a small sandy-brown white-spotted pufferfish just above the sand, its small clear pectoral fins and tail fin spread, fine sand grains lifting in small puffs beneath it. Blue water behind, sunlight ripples on the sand, natural colours.",
+      "motion": "The fins flutter rapidly and small puffs of sand lift and drift away. Realistic underwater motion."
+    },
+    {
+      "id": "s04",
+      "seed": 104,
+      "pick": "s04-2",
+      "line": "He swims in dead-straight lines, ploughing the sand into ridges and valleys. Over and over, for about a week.",
+      "still": "Ultra-realistic low side-angle underwater photograph: a small sandy-brown white-spotted pufferfish pressing its belly into the sandy seabed, ploughing a straight groove, with sand rolled up into neat ridges on both sides of it. Several more parallel grooves fan out behind it toward a centre. Clear blue-green water, sunlight ripples on the sand, natural colours.",
+      "motion": "The fish pushes forward along the groove in a straight line, fins beating, sand rolling up on both sides. Realistic underwater motion.",
+      "cuts": [
+        {
+          "at": 4.25,
+          "clip": "s09.mp4",
+          "until": 2.4,
+          "pick": "s09-1"
+        }
+      ]
+    },
+    {
+      "id": "s05",
+      "seed": 105,
+      "pick": "s05-2",
+      "line": "Then he decorates. He even chews shells into shape and lines the ridges with them.",
+      "still": "Ultra-realistic underwater macro photograph: a small sandy-brown white-spotted pufferfish holding a small white broken shell fragment in its mouth, just above the crest of a sand ridge. A neat row of small white shell fragments already lines the ridge top. Blue water behind, sunlight from above, natural colours.",
+      "motion": "The fish lowers its head and sets the shell fragment down on the ridge top, then backs away slightly. Realistic underwater motion."
+    },
+    {
+      "id": "s06",
+      "seed": 106,
+      "pick": "s06-1",
+      "line": "Right in the middle, he spreads the softest, finest sand.",
+      "still": "Ultra-realistic underwater photograph looking down at an angle at the centre of a circular sand nest on the seabed: a soft flat area of very fine pale sand with a delicate irregular maze-like pattern, surrounded by the inner ends of sharp radial ridges. Sunlight ripples across it, clear water, natural colours.",
+      "motion": "Only the sunlight ripples move, drifting across the sand. The maze pattern and ridges stay perfectly still and unchanged. Very slow, smooth camera glide. Realistic underwater motion.",
+      "motion_v1": "Fine sand particles slowly settle and sunlight ripples drift across the sand as the camera glides slowly over the centre. Realistic underwater motion."
+    },
+    {
+      "id": "s07",
+      "seed": 107,
+      "pick": "s07-1",
+      "line": "Here's the wild part. A female swims in, and inspects his work. Plenty of circles are never chosen.",
+      "still": "Ultra-realistic underwater photograph: a small sandy-brown white-spotted pufferfish gliding slowly and low over the radial ridges of a large circular sand nest, looking down at it, while a second small pufferfish waits at the edge of the circle. Clear blue-green water, sunlight ripples, natural colours.",
+      "motion": "The first fish glides slowly across the ridges toward the centre, pausing to look down; the second fish hovers at the edge and watches. Realistic underwater motion.",
+      "twist": true
+    },
+    {
+      "id": "s08",
+      "seed": 108,
+      "pick": "s08-2",
+      "line": "If she likes it, she lays her eggs right in the centre. He guards them for days, fanning in fresh seawater.",
+      "still": "Ultra-realistic underwater macro photograph: tiny round translucent fish eggs scattered in fine pale sand at the centre of a circular sand nest, with a small sandy-brown white-spotted pufferfish hovering just above them. Soft sunlight from above, clear water, natural colours.",
+      "motion": "The pufferfish fans its fins over the eggs and the sand grains stir gently in the water around them. Realistic underwater motion."
+    },
+    {
+      "id": "s09",
+      "seed": 109,
+      "pick": "s09-1",
+      "line": "And once they hatch, he leaves. He never uses it again.",
+      "still": "Ultra-realistic low underwater photograph from behind: a small sandy-brown white-spotted pufferfish swimming away over the radial ridges of a large circular sand nest, toward open blue water in the distance. Sunlight rays from above, clear water, natural colours.",
+      "motion": "The fish swims steadily straight away from the camera, out over the ridges and into the open blue water, getting smaller. Its body keeps its normal shape. The sand circle stays unchanged. The camera stays still. Realistic underwater motion.",
+      "motion_v1": "The fish swims away into the blue, getting smaller, while the camera stays still. Realistic underwater motion."
+    },
+    {
+      "id": "s10",
+      "seed": 110,
+      "pick": "s10-2",
+      "line": "The sea slowly wipes it away. And next time? He builds a brand-new one. With nothing but fins.",
+      "still": "Ultra-realistic underwater photograph from above: an old circular sand nest on the seabed with its radial ridges softened, half-flattened and blurred by the current, and beside it, in clean smooth sand, a small sandy-brown white-spotted pufferfish starting one fresh straight groove. Clear blue-green water, sunlight ripples, natural colours.",
+      "motion": "A gentle current carries sand grains across the faded circle while the little fish starts pushing a new groove, and the camera rises slowly. Realistic underwater motion."
+    }
+  ]
+}

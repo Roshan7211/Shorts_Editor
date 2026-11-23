@@ -2,7 +2,7 @@
 
 Reads one JSON object on stdin:
   {"out": "/abs/mix.wav", "voiceOut": "/abs/voice.wav", "duration": 24.5,
-   "mood": "luxe" | "desi" | "upbeat" | "calm" | "pulse" | "cafe" | "gallery" | "lofi" | "none",
+   "mood": "luxe" | "desi" | "upbeat" | "calm" | "pulse" | "cafe" | "fiesta" | "gallery" | "lofi" | "whimsy" | "none",
    "seed": 123456,
    "scenes": [{"start": 0, "end": 3.5, "kind": "hero", "mood": "night"}, ...],
    "voice": [{"at": 0.3, "file": "/abs/line-1.wav"}],
@@ -10,7 +10,8 @@ Reads one JSON object on stdin:
               "hits": [...], "snaps": [...], "drops": [...], "climbs": [...],
               "rustles": [...], "slaps": [...], "clinks": [...],
               "scribbles": [...], "kachings": [...], "flaps": [...], "dings": [...],
-              "steps": [...], "clunks": [...], "swishes": [...], "bells": [...], "buzzes": [...]},
+              "steps": [...], "clunks": [...], "swishes": [...], "bells": [...], "buzzes": [...],
+              "clicks": [...], "magic": [...], "thuds": [...], "samples": [[at, name, gain], ...]},
    "bed": "/abs/loop.wav"}            (optional)
 
 Everything is synthesised here, so there is nothing to license and nothing for
@@ -36,6 +37,7 @@ Writes the full mix to `out` and, when there is a voice, the processed voice on
 its own to `voiceOut` (for posting with a trending sound instead).
 """
 import json
+import os
 import sys
 
 import numpy as np
@@ -369,12 +371,18 @@ MOODS = {
     # An acoustic trio in the corner of a café: nylon guitar, electric piano, double bass, brushes.
     'cafe': dict(mode='major', key=48, feels=['bossa'], leads=['keys', 'nylon'], arps=['nylon'], bright=0.45, drums=True,
                  band='acoustic', sevenths=True),
+    # A Spanish street band: nylon guitar and marimba over the descending Andalusian chords, hand claps (palmas)
+    # where the café's snaps would be.
+    'fiesta': dict(mode='minor', key=52, feels=['bossa'], leads=['nylon', 'marimba'], arps=['nylon'], bright=0.65, drums=True,
+                   band='acoustic', progressions=[[0, 6, 5, 4]], palmas=True),
     # Synthesisers: for apps that live on a screen at night.
     'pulse': dict(mode='minor', key=45, feels=['four', 'two', 'half'], leads=['square', 'keys'], arps=['square', 'pluck'], bright=0.7, drums=True, pump=True),
     # A piano, strings and a cello in a hall: for a world that is a quiet room.
     'gallery': dict(mode='major', key=50, feels=['none'], leads=['keys'], arps=['keys'], bright=0.4, drums=False, band='chamber', sevenths=True),
     # A worn electric piano, a dusty half-time beat and the record's surface: for a rainy night in town.
     'lofi': dict(mode='minor', key=50, feels=['half'], leads=['keys'], arps=['keys'], bright=0.35, drums=True, band='lofi', sevenths=True),
+    # A music box come to life: celesta and glockenspiel over pizzicato strings, building to a bouncy beat.
+    'whimsy': dict(mode='major', key=53, feels=['two', 'four'], leads=['celesta', 'glock'], arps=['pizz'], bright=0.75, drums=True, arc='build', hats=0.45),
 }
 LEADS = {
     'pluck': (lambda f, b: pluck(f, 1.4, bright=b + 0.15), 0.5),
@@ -382,6 +390,9 @@ LEADS = {
     'square': (lambda f, b: square(f, 0.7, bright=b), 0.42),
     'marimba': (lambda f, b: marimba(f), 0.5),
     'nylon': (lambda f, b: nylon(f, 1.3, bright=b), 0.62),
+    'celesta': (lambda f, b: celesta(f * 2, 1.4), 0.34),
+    'glock': (lambda f, b: glock(f * 2, 1.6), 0.26),
+    'pizz': (lambda f, b: pizz(f, 0.5), 0.55),
 }
 # How bright the music is under each of the world's moods.
 TONE = {'clear': 1.0, 'golden': 0.92, 'night': 0.8, 'overcast': 0.68, 'rain': 0.55}
@@ -422,7 +433,7 @@ def write_piece(mood):
     second = first[:9] + melody(rhythm, int(rng.integers(5, 9)))[9:]
     feel = FEELS[pick(mood['feels'])]
     return dict(
-        key=key, ladder=ladder, chords=[chord(d, rich) for d in pick(PROGRESSIONS[mood['mode']])],
+        key=key, ladder=ladder, chords=[chord(d, rich) for d in pick(mood.get('progressions', PROGRESSIONS[mood['mode']]))],
         motif=[first, second], arp=pick(ARPS), lead=pick(mood['leads']), arp_voice=pick(mood['arps']),
         kick=pick(feel['kicks']), claps=pick(feel['claps']), open_every=feel['open_every'], open_on=feel['open_on'],
         accents=pick(HAT_ACCENTS), swing=float(rng.uniform(0.008, 0.024)), clave=pick(CLAVES),
@@ -471,7 +482,7 @@ def compose(req, n):
     t = np.arange(n) / SR
     intro_end = scenes[1]['start'] if len(scenes) > 1 else dur
     outro_start = scenes[-1]['start'] if len(scenes) > 1 else dur
-    parts, beat_end = sections(req)
+    parts, beat_end = build_sections(req) if mood.get('arc') == 'build' else sections(req)
     level_at = lambda at: next((lv for a, b, lv in parts if a <= at < b), 0.0)
     drums_on = mood['drums']
     # An acoustic band has no synthesiser pad, no 808 and no drum machine: the
@@ -553,7 +564,7 @@ def compose(req, n):
                     put(drums, rim(), at, 0.42)
             for c in piece['claps']:
                 if level_at(t0 + c) >= 3:
-                    put(drums, finger_snap(), t0 + c, 0.6)
+                    put(drums, clap() if mood.get('palmas') else finger_snap(), t0 + c, 0.45 if mood.get('palmas') else 0.6)
             continue
         for c in piece['claps']:
             if level_at(t0 + c) >= 3:
@@ -565,9 +576,9 @@ def compose(req, n):
             vel = piece['accents'][h % 4]
             open_hat = h % piece['open_every'] == piece['open_on']
             if lv >= 3:
-                put(drums, hat(open_=open_hat), at + swing, vel * (0.6 if open_hat else 1) * (1.15 if lv >= 4 else 1))
+                put(drums, hat(open_=open_hat), at + swing, vel * (0.6 if open_hat else 1) * (1.15 if lv >= 4 else 1) * mood.get('hats', 1.0))
             elif lv >= 1.5 and h % 2 == 0:
-                put(drums, hat(), at + swing, vel * 0.6)
+                put(drums, hat(), at + swing, vel * 0.6 * mood.get('hats', 1.0))
         if mood.get('tabla'):
             for off, f, g in ((0.0, 300, 0.5), (0.375, 420, 0.35), (0.75, 300, 0.4), (1.25, 420, 0.3), (1.5, 360, 0.4)):
                 at = t0 + off
@@ -653,6 +664,18 @@ def compose(req, n):
         put(foley, flutter(), at, 1.5)
     for at in ev.get('dings', []):
         put(foley, ding(), at, 1.1)
+    for at in ev.get('clicks', []):
+        put(foley, lamp_click(), at, 0.9)
+    for at in ev.get('magic', []):
+        put(sfx, magic(60 + piece['key'] % 12), at - 0.05, 0.32)
+    for at in ev.get('thuds', []):
+        put(foley, thud(), at, 1.0)
+    # Recorded calls: the ad's own sounds, beside its audio folder.
+    sounds = os.path.join(os.path.dirname(req['out']), '..', 'captures', 'sounds')
+    for at, name, gain in ev.get('samples', []):
+        f = os.path.join(sounds, f'{name}.wav')
+        if os.path.exists(f):
+            put(foley, load_sample(f), at, 0.75 * gain)
     for at in ev.get('hits', []):
         put(sfx, impact(), at, 0.4)
     for at in ev.get('snaps', []):
@@ -666,6 +689,10 @@ def compose(req, n):
     if len(scenes) > 1:
         put(sfx, bell(hz(ladder[10]), 3.5), outro_start + 0.35, 0.16)
         put(sfx, bell(hz(ladder[13]), 3.0), outro_start + 0.4, 0.08)
+
+    # A warm pad: the raw sawtooth chords, low-passed, so they hum softly instead of buzzing (asked for by the Shorts).
+    if req.get('warm'):
+        pad = filt(filt(pad, 'low', 900), 'low', 1400) * 1.4
 
     def widen(x, ms=11):
         d = int(ms / 1000 * SR)
@@ -1073,6 +1100,87 @@ def compose_lofi(req, n, mood):
         + np.stack([left, right]) * 0.9
         + widen(reverb(foley, 1.2, 0.25, bright=7500), 5)
     ), piece
+
+
+# ------------------------------------------------------------- a music box ---
+def celesta(freq, sec=1.4):
+    """A celesta: a struck metal bar in a wooden box, soft and bell-like, the octave above it ringing too."""
+    t = t_axis(sec)
+    tone = np.sin(2 * np.pi * freq * t) + 0.35 * np.sin(2 * np.pi * freq * 2 * t) * np.exp(-t * 6) + 0.12 * np.sin(2 * np.pi * freq * 3.98 * t) * np.exp(-t * 14)
+    return tone * np.exp(-t * 3.2) * np.minimum(1, t / 0.002) * np.clip((sec - t) / 0.1, 0, 1)
+
+
+def glock(freq, sec=1.6):
+    """A glockenspiel: brighter and longer than the celesta, with the bar's own clang."""
+    t = t_axis(sec)
+    tone = np.sin(2 * np.pi * freq * t) + 0.25 * np.sin(2 * np.pi * freq * 2.76 * t) * np.exp(-t * 4) + 0.1 * np.sin(2 * np.pi * freq * 5.4 * t) * np.exp(-t * 9)
+    return tone * np.exp(-t * 2.2) * np.minimum(1, t / 0.0015) * np.clip((sec - t) / 0.12, 0, 1)
+
+
+def pizz(freq, sec=0.5):
+    """Plucked strings: a short pluck with a woody body."""
+    return filt(pluck(freq, sec, bright=0.45, decay=0.985), 'low', 3200) * np.exp(-t_axis(sec) * 3)
+
+
+def lamp_click():
+    """A lamp's switch: the press and the catch."""
+    t = t_axis(0.12)
+    out = np.zeros_like(t)
+    for at, g, f in ((0.0, 1.0, 3200), (0.028, 0.7, 2100)):
+        out += filt(rng.standard_normal(len(t)), 'band', [f * 0.6, f * 1.8]) * np.where(t >= at, np.exp(-(t - at) * 260), 0) * g
+    return out
+
+
+def magic(key_note):
+    """A shadow coming alive: a quick run up the bells and a shimmer of sparkle."""
+    t = t_axis(1.6)
+    out = np.zeros_like(t)
+    for k, step in enumerate((0, 4, 7, 12, 16, 19, 24)):
+        put(out, celesta(hz(key_note + 12 + step), 1.0), k * 0.055, 0.5 - k * 0.03)
+    sparkle = np.zeros_like(t)
+    for at in rng.uniform(0, 0.9, 40):
+        n = int(0.02 * SR)
+        i = int(at * SR)
+        sparkle[i:i + n] += np.sin(2 * np.pi * rng.uniform(5000, 9000) * np.arange(n) / SR) * np.exp(-np.arange(n) / SR * 260) * rng.uniform(0.1, 0.4)
+    return out + sparkle * np.clip(1 - t / 1.2, 0, 1)
+
+
+def thud():
+    """Something very heavy landing on a wooden floor."""
+    t = t_axis(0.8)
+    f = 38 + 50 * np.exp(-t * 14)
+    boom = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 6)
+    knock = filt(rng.standard_normal(len(t)), 'band', [150, 900]) * np.exp(-t * 30) * 0.5
+    return np.tanh(1.6 * (boom + knock))
+
+
+def load_sample(path):
+    v, vsr = sf.read(path)
+    if v.ndim > 1:
+        v = v.mean(axis=1)
+    if vsr != SR:
+        v = resample_poly(v, SR, vsr)
+    v = v / (np.max(np.abs(v)) + 1e-9)
+    fade = int(0.03 * SR)
+    v[-fade:] *= np.linspace(1, 0, fade)
+    return v
+
+
+def build_sections(req):
+    """
+    For a story told in beats that each top the last: a sparse opening, every scene
+    after it a step fuller, the last before the end card at the peak, and the end
+    card resolving.
+    """
+    scenes, dur = req['scenes'], req['duration']
+    k = len(scenes)
+    # The opening already has its beat: a promo has to be moving from its first second.
+    levels = ([2.0] + [2.5 + 1.5 * j / max(1, k - 3) for j in range(k - 2)] + [3.0])[:k]
+    beat_end = min(dur, scenes[-1]['start'] + 2.5) if k > 1 else dur
+    parts = [(s['start'], s['end'], lv) for s, lv in zip(scenes, levels)]
+    a, _, lv = parts[-1]
+    parts[-1] = (a, beat_end, lv)
+    return parts, beat_end
 
 
 def bed_track(req, n):
