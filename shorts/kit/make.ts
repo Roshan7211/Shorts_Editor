@@ -42,6 +42,8 @@ const ADDONS = [
   'geometries/RoundedBoxGeometry.js', 'geometries/DecalGeometry.js', 'utils/BufferGeometryUtils.js',
   'postprocessing/GTAOPass.js', 'shaders/GTAOShader.js', 'shaders/PoissonDenoiseShader.js', 'math/SimplexNoise.js',
   'objects/Sky.js', 'objects/MarchingCubes.js',
+  // Real water (death-ray pool): Water2 reflects and refracts through these two.
+  'objects/Water2.js', 'objects/Reflector.js', 'objects/Refractor.js',
 ];
 const VENV_PY = path.join(PATHS.vendor, 'marketing-venv', 'bin', 'python');
 // The channel's narrator (voice_turbo.py) runs in its own environment, beside the Chatterbox Turbo model.
@@ -140,6 +142,15 @@ interface Scored {
 
 /** The soundtrack: the scene's sounds, with its narration and its music if it has them. */
 async function runSound(scored: Scored, out: string) {
+  // A Short with its own audio.py (the comedy-art Shorts: a score played note by note) makes its sound there.
+  const custom = path.join(SOURCE, 'audio.py');
+  if (fs.existsSync(custom)) {
+    const job = { out, duration: scored.duration, events: scored.events };
+    fs.writeFileSync(path.join(OUT, 'audio-job.json'), JSON.stringify(job));
+    const report = await python(custom, job);
+    if (report.trim()) console.log(report.trim());
+    return;
+  }
   const { voice = [], music, ...rest } = scored;
   let bed: string | undefined;
   if (music) {
@@ -242,11 +253,27 @@ try {
     const final = path.join(OUT, `${name}.mp4`);
     const started = Date.now();
     let last = -1;
-    await renderFrames(page, scored.duration, video, (done, total) => {
+    const progress = (done: number, total: number) => {
       const pct = Math.floor((done / total) * 4) * 25;
       if (pct !== last) console.log(`  frames: ${pct}% (${Math.round((Date.now() - started) / 1000)}s)`);
       last = pct;
-    });
+    };
+    // `--part 6,12` draws only those seconds, to OUT/part-6.mp4, in a browser of its own (a long run in one page can lose its
+    // graphics context and go blank); `--assemble` joins the parts and carries on to the sound and the final encode.
+    const partFlag = flag('--part');
+    if (partFlag) {
+      const [from, to] = partFlag.split(',').map(Number) as [number, number];
+      await renderFrames(page, Math.min(to, scored.duration) - from, path.join(OUT, `part-${from}.mp4`), progress, false, from);
+      console.log(`Part ${from}-${to} done in ${Math.round((Date.now() - started) / 1000)}s`);
+      await browser.close();
+      process.exit(0);
+    }
+    if (args.includes('--assemble')) {
+      const parts = fs.readdirSync(OUT).filter((n) => /^part-\d+(\.\d+)?\.mp4$/.test(n)).sort((x, y) => parseFloat(x.slice(5)) - parseFloat(y.slice(5)));
+      fs.writeFileSync(path.join(OUT, 'parts.txt'), parts.map((n) => `file '${path.join(OUT, n)}'`).join('\n'));
+      await ffmpeg(['-f', 'concat', '-safe', '0', '-i', path.join(OUT, 'parts.txt'), '-c', 'copy', video]);
+      console.log(`Joined ${parts.length} parts`);
+    } else await renderFrames(page, scored.duration, video, progress);
     await runSound(scored, sound);
     // The frames arrive as JPEGs, which are full-range colour, and x264 keeps that (yuvj420p). Phones and the
     // platforms' re-encoders expect video range, and some show full range washed out or crushed; so the picture
@@ -268,6 +295,7 @@ try {
     await ffmpeg(['-ss', String(info?.cover ?? 0), '-i', final, '-frames:v', '1', '-q:v', '2', path.join(OUT, `${name}-cover.jpg`)]);
     fs.rmSync(video, { force: true });
     fs.rmSync(sound, { force: true });
+    for (const n of fs.readdirSync(OUT).filter((x) => /^part-.*\.mp4$|^parts\.txt$/.test(x))) fs.rmSync(path.join(OUT, n), { force: true });
     fs.rmSync(dir, { recursive: true, force: true });
     console.log(`\nShort: ${final}\n  ${scored.duration}s, made in ${Math.round((Date.now() - started) / 1000)}s`);
   }

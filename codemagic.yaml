@@ -1,0 +1,31 @@
+# Cloud render TEST for the Shorts: does a free Codemagic Mac draw our three.js scenes on a real GPU, and how fast?
+# Free personal plan: 500 macOS M2 minutes a month. Pay-as-you-go stays OFF; this build is capped at 20 minutes.
+workflows:
+  gpu-test:
+    name: Cloud GPU test (shop stills)
+    instance_type: mac_mini_m2
+    max_build_duration: 20
+    scripts:
+      - name: Tools (node, ffmpeg, Chrome)
+        script: |
+          node -v || brew install node
+          brew list ffmpeg >/dev/null 2>&1 || brew install ffmpeg
+          ls "/Applications/Google Chrome.app" >/dev/null 2>&1 || brew install --cask google-chrome
+          mkdir -p ffbin && ln -sf "$(which ffmpeg)" ffbin/ffmpeg && ln -sf "$(which ffprobe)" ffbin/ffprobe
+      - name: Open-licence emoji font (same file setup-marketing.sh downloads)
+        script: |
+          mkdir -p vendor/fonts
+          curl -fsSL -o vendor/fonts/NotoColorEmoji.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notocoloremoji/NotoColorEmoji-Regular.ttf"
+      - name: Install packages (server only)
+        script: npm install --workspace server --no-audit --no-fund
+      - name: Does Chrome get a real GPU?
+        script: node scripts/cloud-gpu-check.mjs | tee gpu-check.txt
+      - name: Render five still frames of the lottery shop and time them
+        script: |
+          export PATH="$PWD/ffbin:$PATH"
+          cd server
+          /usr/bin/time -p npx tsx ../shorts/kit/make.ts lottery-bin --stills 1,4,10,20,40 2>&1 | tee ../stills-timing.txt
+    artifacts:
+      - gpu-check.txt
+      - stills-timing.txt
+      - output/shorts/lottery-bin/stills/*.jpg

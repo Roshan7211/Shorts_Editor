@@ -438,6 +438,7 @@ export async function renderFrames(
   out: string,
   onProgress: (done: number, total: number) => void,
   motionBlur = false,
+  startAt = 0,
 ): Promise<void> {
   const sub = motionBlur ? 2 : 1;
   const rate = FPS * sub;
@@ -463,7 +464,7 @@ export async function renderFrames(
   const closed = new Promise<number>((resolve) => ff.on('close', (code) => resolve(code ?? 1)));
 
   for (let f = 0; f < total; f++) {
-    await draw(page, f / rate);
+    await draw(page, startAt + f / rate);
     const buf = await page.screenshot({ type: 'jpeg', quality: 94, optimizeForSpeed: true });
     if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once('drain', r));
     if (f % 15 === 0) onProgress(f, total);
