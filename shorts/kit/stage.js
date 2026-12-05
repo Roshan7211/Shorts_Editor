@@ -99,10 +99,11 @@ let frameTime = 0;
  * film: { grain, vignette, aberration, warmth, saturation, contrast } for a camera's look over the finished frame, or nothing.
  * softShadows: shadows with soft, photographic edges; shadowMap: their resolution.
  */
-export function createStage({ fov = 30, tint = '#ffe8f1', backdrop = ['#cfd9ff', '#ffe3ee'], envIntensity = 0.55, hemi = ['#ffffff', '#ffc9dd', 0.7], key = { color: '#fff6ee', intensity: 2.1, position: [-6, 14, 9] }, shadow = 10, lens = null, bloom = null, ao = null, film = null, softShadows = false, shadowMap = 2048 } = {}) {
+export function createStage({ fov = 30, tint = '#ffe8f1', backdrop = ['#cfd9ff', '#ffe3ee'], envIntensity = 0.55, hemi = ['#ffffff', '#ffc9dd', 0.7], key = { color: '#fff6ee', intensity: 2.1, position: [-6, 14, 9] }, shadow = 10, lens = null, bloom = null, ao = null, film = null, softShadows = false, shadowMap = 2048, ss = 1 } = {}) {
   const canvas = document.getElementById('world');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(1);
+  // ss: supersampling (2 draws at 2160x3840; the page's screenshot, or finish()'s blur canvas, scales it down to 1080x1920).
+  renderer.setPixelRatio(ss);
   renderer.setSize(W, H, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   // Neutral keeps candy colours as they are; filmic curves grey them.
@@ -132,11 +133,11 @@ export function createStage({ fov = 30, tint = '#ffe8f1', backdrop = ['#cfd9ff',
   light.shadow.radius = 5;
   scene.add(light);
 
-  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 }));
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W * ss, H * ss, { type: THREE.HalfFloatType, samples: 4 }));
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(new ShaderPass(MEND));
   if (ao) {
-    const gtao = new GTAOPass(scene, camera, W, H);
+    const gtao = new GTAOPass(scene, camera, W * ss, H * ss);
     gtao.output = GTAOPass.OUTPUT.Default;
     gtao.blendIntensity = ao.blend ?? 1;
     gtao.updateGtaoMaterial({ radius: ao.radius ?? 0.25, distanceExponent: 1, thickness: ao.thickness ?? 1, scale: 1, samples: 16, distanceFallOff: 1, screenSpaceRadius: false });
@@ -174,8 +175,31 @@ export function words(text, y, size, style = {}) {
  * A narrated Short also gives `voice`, [{t, line}]: when each line of its script.js starts; and may give `music`,
  * {mood, seed, scenes: [{start, end, kind}], drops}, for ad-music.py to write under the voice.
  */
-export function finish({ duration, render, sounds = [], info = {}, loop = true, voice = [], music = null, mix = null }) {
+export function finish({ duration, render, sounds = [], info = {}, loop = true, voice = [], music = null, mix = null, blur = null }) {
   window.render = (t) => { frameTime = t; return render(t); };
+  // blur: {samples, shutter}: cinematic motion blur. Each frame is drawn `samples` times across `shutter` of a frame
+  // (0.5 = a 180-degree shutter), ending on t itself, and averaged on a 2D canvas laid over the 3D one.
+  if (blur) {
+    const world = document.getElementById('world');
+    const acc = document.createElement('canvas');
+    acc.width = W; acc.height = H;
+    acc.style.cssText = 'position:absolute;left:0;top:0;width:1080px;height:1920px';
+    world.after(acc);
+    const g = acc.getContext('2d');
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    window.render = (t) => {
+      let out;
+      for (let k = 0; k < blur.samples; k++) {
+        const tt = Math.max(0, t - (blur.shutter / 30) * (1 - k / Math.max(1, blur.samples - 1)));
+        frameTime = tt;
+        out = render(tt);
+        g.globalAlpha = 1 / (k + 1);
+        g.drawImage(world, 0, 0, W, H);
+      }
+      g.globalAlpha = 1;
+      return out;
+    };
+  }
   // `loop` tells the sound to fold what rings past the end back onto the start; a race, which ends, says no.
   // `mix` is how sound.py balances a narrated Short: {voice: 'clear', sounds: 0.35} for the voice-first mix.
   window.AD_EVENTS = { duration, events: sounds, loop, voice, ...(music ? { music } : {}), ...(mix ? { mix } : {}) };

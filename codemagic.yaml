@@ -55,3 +55,36 @@ workflows:
     artifacts:
       - render-timing.txt
       - output/shorts/lottery-bin/part-0.mp4
+
+  quality-test:
+    name: Cloud QUALITY test (9 s, 2x supersampling + motion blur)
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    scripts:
+      - name: Tools (node, ffmpeg, Chrome)
+        script: |
+          node -v || brew install node
+          brew list ffmpeg >/dev/null 2>&1 || brew install ffmpeg
+          ls "/Applications/Google Chrome.app" >/dev/null 2>&1 || brew install --cask google-chrome
+          mkdir -p ffbin && ln -sf "$(which ffmpeg)" ffbin/ffmpeg && ln -sf "$(which ffprobe)" ffbin/ffprobe
+      - name: Open-licence emoji font
+        script: |
+          mkdir -p vendor/fonts
+          curl -fsSL -o vendor/fonts/NotoColorEmoji.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notocoloremoji/NotoColorEmoji-Regular.ttf"
+      - name: Install packages (server only)
+        script: npm install --workspace server --no-audit --no-fund
+      - name: Six stills of the test, timed
+        script: |
+          export PATH="$PWD/ffbin:$PATH"
+          cd server
+          /usr/bin/time -p npx tsx ../shorts/kit/make.ts cloud-test --stills 0.8,1.9,3.9,5.0,7.0,8.6 2>&1 | tee ../stills-timing.txt
+      - name: Draw all 9 seconds (frames only) and time it
+        script: |
+          export PATH="$PWD/ffbin:$PATH"
+          cd server
+          /usr/bin/time -p npx tsx ../shorts/kit/make.ts cloud-test --part 0,9 2>&1 | tee ../render-timing.txt
+    artifacts:
+      - stills-timing.txt
+      - render-timing.txt
+      - output/shorts/cloud-test/stills/*.jpg
+      - output/shorts/cloud-test/part-0.mp4
