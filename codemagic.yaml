@@ -29,3 +29,29 @@ workflows:
       - gpu-check.txt
       - stills-timing.txt
       - output/shorts/lottery-bin/stills/*.jpg
+
+  render-test:
+    name: Cloud render speed test (8 seconds of the lottery video)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    scripts:
+      - name: Tools (node, ffmpeg, Chrome)
+        script: |
+          node -v || brew install node
+          brew list ffmpeg >/dev/null 2>&1 || brew install ffmpeg
+          ls "/Applications/Google Chrome.app" >/dev/null 2>&1 || brew install --cask google-chrome
+          mkdir -p ffbin && ln -sf "$(which ffmpeg)" ffbin/ffmpeg && ln -sf "$(which ffprobe)" ffbin/ffprobe
+      - name: Open-licence emoji font
+        script: |
+          mkdir -p vendor/fonts
+          curl -fsSL -o vendor/fonts/NotoColorEmoji.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notocoloremoji/NotoColorEmoji-Regular.ttf"
+      - name: Install packages (server only)
+        script: npm install --workspace server --no-audit --no-fund
+      - name: Draw seconds 0 to 8 (frames only, no sound) and time it
+        script: |
+          export PATH="$PWD/ffbin:$PATH"
+          cd server
+          /usr/bin/time -p npx tsx ../shorts/kit/make.ts lottery-bin --part 0,8 2>&1 | tee ../render-timing.txt
+    artifacts:
+      - render-timing.txt
+      - output/shorts/lottery-bin/part-0.mp4
