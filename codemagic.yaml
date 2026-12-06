@@ -88,3 +88,31 @@ workflows:
       - render-timing.txt
       - output/shorts/cloud-test/stills/*.jpg
       - output/shorts/cloud-test/part-0.mp4
+
+  render-wildlife:
+    name: Render wildlife-crossing frames (cloud, 4 parts)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    scripts:
+      - name: Tools (node, ffmpeg, Chrome)
+        script: |
+          node -v || brew install node
+          brew list ffmpeg >/dev/null 2>&1 || brew install ffmpeg
+          ls "/Applications/Google Chrome.app" >/dev/null 2>&1 || brew install --cask google-chrome
+          mkdir -p ffbin && ln -sf "$(which ffmpeg)" ffbin/ffmpeg && ln -sf "$(which ffprobe)" ffbin/ffprobe
+      - name: Open-licence emoji font
+        script: |
+          mkdir -p vendor/fonts
+          curl -fsSL -o vendor/fonts/NotoColorEmoji.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notocoloremoji/NotoColorEmoji-Regular.ttf"
+      - name: Install packages (server only)
+        script: npm install --workspace server --no-audit --no-fund
+      - name: Draw the frames in four parts (no sound) and time them
+        script: |
+          export PATH="$PWD/ffbin:$PATH"
+          cd server
+          for p in "0,12" "12,24" "24,36" "36,48"; do
+            /usr/bin/time -p npx tsx ../shorts/kit/make.ts wildlife-crossing --part $p 2>&1 | tee -a ../render-timing.txt
+          done
+    artifacts:
+      - render-timing.txt
+      - output/shorts/wildlife-crossing/part-*.mp4
